@@ -99,3 +99,17 @@ html[data-theme="dark"] .cmp { background: #221f1d; }
 
 .reload { animation: rl .2s var(--ease); }
 @keyframes rl { from { opacity: .55; } to { opacity: 1; } }
+
+/* ---------- The desktop window ---------- */
+#pages { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+#pages webview { position: absolute; display: flex; visibility: hidden; background: #fff; }
+#pages webview.on { visibility: visible; pointer-events: auto; }
+body.dragging #pages webview { pointer-events: none; }
+.livepage { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--ink); }
+.livepage b { font-size: 15px; font-weight: 600; } .livepage p { margin: 4px 0 14px; color: var(--mut); }
+.web .drive, .backchip { z-index: 3; }
+[data-shell] .top, [data-shell] .chat-hd, [data-shell] .floatbar { -webkit-app-region: drag; }
+[data-shell] :is(.top, .chat-hd, .floatbar) :is(button, a, input) { -webkit-app-region: no-drag; }
+[data-shell="mac"] .lights i { visibility: hidden; } [data-shell="other"] .lights, [data-full] .lights { display: none; }
+#findbar { position: fixed; top: 10px; z-index: 28; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 12px; border-radius: 10px; background: var(--pop); color: var(--ink); box-shadow: var(--shadow); font-size: 13px; }
+#findbar input { width: 190px; outline: none; } #findbar span { color: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; } #findbar button { padding: 3px 7px; border-radius: 6px; color: var(--mut); font-size: 11.5px; } #findbar button:hover { background: var(--hl); color: var(--ink); }

@@ -9,7 +9,7 @@ import { projName } from "./projects.js";
 import { favHTML, favInner } from "./labels.js";
 import { renderCol } from "./sidebar.js";
 import { syncField } from "./nav.js";
-import { pinchipHTML, sidePage, siteHTML, threadOfCur } from "./main-view.js";
+import { pinchipHTML, renderMain, sidePage, siteHTML, threadOfCur } from "./main-view.js";
 import { chooserHTML, sizeComposer } from "./composer.js";
 import { placeToast } from "./toast.js";
 import { popFollow } from "./popovers.js";
@@ -118,7 +118,7 @@ export function chatChanged({ chat, add = [], msgs, ...facts }) {
   if (facts.status) facts.status = pendingOf(t.id).length ? "waiting" : facts.status;
   Object.assign(t, facts);
   if (t.fixed && threadOfCur() === t) t.seen = now();
-  if (facts.pages && pagesUnder(t, facts.pages)) renderCol();
+  if (facts.pages && pagesUnder(t, facts.pages)) { renderCol(); if (threadOfCur() === t && !$(".tv.split", main) && sidePage(t)) renderMain(); }
   if (!LIVE(t)) { saveSoon(); return; }
   if (facts.status && !facts.lastActive) touch(t);
   add.forEach((m) => appendMsg(t, m));

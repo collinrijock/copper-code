@@ -15,11 +15,11 @@ const chat = (id, act = "") => `chats/${encodeURIComponent(id)}${act ? "/" + act
 const facts = ({ active, created, ...c }) => ({ ...c, ...(active ? { lastActive: active } : {}), ...(created ? { createdAt: created } : {}), fixed: true });
 
 /* web pages, until the app window has real tabs: a page is its address and a way to open it */
-const HTTP = (u, plain) => (plain ||/^(localhost|127\.0\.0\.1)([:/]|$)/.test(u) ? "http://" : "https://") + u;
+export const fullUrl = (u, plain) => (plain ||/^(localhost|127\.0\.0\.1)([:/]|$)/.test(u) ? "http://" : "https://") + u;
 const web = {
   visit: () => ({ site: "ext" }),
   search: (q) => ({ url: "www.google.com/search?q=" + encodeURIComponent(q), title: `${q} · Google`, fav: ["G", "#4285f4"], site: "ext", q }),
-  html: (p) => `<div class="extpage"><div><b>${esc(p.title)}</b><p>${esc(host(p.url))}</p><a class="btn" href="${esc(HTTP(p.url, p.plain))}" target="_blank" rel="noopener noreferrer">${use("i-globe", 14)}Open in your browser</a></div></div>`,
+  html: (p) => `<div class="extpage"><div><b>${esc(p.title)}</b><p>${esc(host(p.url))}</p><a class="btn" href="${esc(fullUrl(p.url, p.plain))}" target="_blank" rel="noopener noreferrer">${use("i-globe", 14)}Open in your browser</a></div></div>`,
 };
 
 export function createT3Source({ look }) {
@@ -43,7 +43,7 @@ export function createT3Source({ look }) {
     startChat() {}, // T3 has the chat from its first message on
     send(id, text) {
       const c = look(id) || {};
-      api("POST", chat(id, "send"), { text, about: c.about ? HTTP(c.about) : "", title: c.title, agent: c.agent, model: c.model, effort: c.effort, dir: c.dir }).catch((e) => { console.warn(e); later("unsent", { chat: id, text, says: e.says }); });
+      api("POST", chat(id, "send"), { text, about: c.about ? fullUrl(c.about) : "", title: c.title, agent: c.agent, model: c.model, effort: c.effort, dir: c.dir }).catch((e) => { console.warn(e); later("unsent", { chat: id, text, says: e.says }); });
     },
     configure(id) { const c = look(id); if (c?.fixed) api("POST", chat(id, "configure"), { agent: c.agent, model: c.model, effort: c.effort }).catch((e) => oops(e)); },
     stop(id) { api("POST", chat(id, "stop"), {}).catch((e) => oops(e)); },

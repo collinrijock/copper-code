@@ -1,18 +1,28 @@
 {
   "name": "copper-code",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Browser tabs and coding-agent chats in one quiet sidebar. Uses a running T3 Code server as its engine.",
   "license": "MIT",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=22" },
-  "bin": { "copper-code": "bin/copper-code.js" },
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "copper-code": "bin/copper-code.js"
+  },
   "scripts": {
     "start": "node server/index.js",
+    "app": "electron .",
+    "app:build": "node shell/build.js",
     "test": "node test/run.js",
     "test:full": "node test/run.js --full"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2",
     "playwright": "1.64.1"
-  }
+  },
+  "main": "shell/main.js",
+  "productName": "Copper Code"
 }

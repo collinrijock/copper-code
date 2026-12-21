@@ -57,7 +57,7 @@ function engineHTML() {
 const redraw = () => { if (popName === "settings") popEl.innerHTML = settingsHTML(); };
 async function connectT3() {
   found = $("#t3url", popEl).value.trim(); busy = true; said = ""; redraw();
-  try { location.assign((await connect(found)).go); } catch (e) { busy = false; said = e.says || "That didn't work."; redraw(); $("#t3url", popEl)?.focus(); }
+  try { const { go } = await connect(found); if (window.shell) { const back = await window.shell.signIn(go); if (back) location.assign(back); else { busy = false; redraw(); } } else location.assign(go); } catch (e) { busy = false; said = e.says || "That didn't work."; redraw(); $("#t3url", popEl)?.focus(); }
 }
 /* on the sample, with a helper: Settings opens once so you can connect, and again with the reason if a sign-in failed */
 async function takeCopper() { try { bringIn(await copperTabs(true)); } catch (e) { toast(e.says || "Couldn't read Copper's tabs.", null); } }

@@ -1,6 +1,7 @@
 // npm test: the helper's unit tests, the 59 contract checks, the seam, audit and T3 checks. npm run test:full adds the two probes (the asks one in both auto-send modes) and the repros.
 // One helper on a free port serves every suite. The long probes run in parts, and everything runs side by side, up to JOBS at once. Exits non-zero if any suite fails.
 import { spawn } from "node:child_process";
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +17,7 @@ const suites = [
   ["seam", ["seam.js"]],
   ["audit", ["audit.js"]],
   ["t3", ["t3.js"]],
+  ...(fs.existsSync(path.join(here, "../node_modules/electron/dist")) ? [["app", ["app.js"]]] : []), // the desktop window: npx install-electron first
   ...(full ? [
     ["probe-asks never", ["probe-asks.js"], { AUTOSEND: "never" }, 10, 545],
     ["probe-asks 3s", ["probe-asks.js"], { AUTOSEND: "3s" }, 10, 545],

@@ -17,17 +17,19 @@ import { CD, cdAway, D, dictStop } from "./voice.js";
 import { decorateDrive } from "./drive.js";
 import { source } from "./source/index.js";
 import { saveSoon } from "./persist.js";
+import { inShell, livePage, placePages } from "./pages.js";
 
 /* what a tab shows: the source draws its pages, until the desktop window has real ones */
-export const siteHTML = (p) => source.web.html(p);
+export const siteHTML = (p) => (inShell ? livePage(p) : source.web.html(p));
 export function threadOfCur() { const it = items[S.cur]; if (!LIVE(it)) return null; return isChat(it) ? it : isChat(items[it.parent]) ? items[it.parent] : null; }
 export function sidePage(t) {
-  if (source.lazy) return null; // until the app window has real pages, a chat keeps the whole width; its tabs open from their rows
+  if (source.lazy && !inShell) return null; // with no real pages to show, a chat keeps the whole width; its tabs open from their rows
   const pages = kidsOf(t.id).filter(isPage);
   if (pages.length) return pages.includes(items[t.active]) ? items[t.active] : pages[0];
   const p = items[t.parent]; return isPage(p) && LIVE(p) && !p.blank ? p : null;
 }
-export function renderMain({ keepPop = false } = {}) {
+export function renderMain(o) { drawMain(o); placePages(); }
+function drawMain({ keepPop = false } = {}) {
   saveSoon();
   const it = items[S.cur];
   const ae = document.activeElement, keep = ae?.matches?.("[data-composer]"), keepHb = ae?.matches?.("[data-hb-note]"), keepBlk = ae?.matches?.("[data-askp] .ak-rp") ? [ae.dataset.hk, ae.selectionStart, ae.selectionEnd] : null;

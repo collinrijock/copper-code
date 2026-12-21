@@ -13,7 +13,7 @@ import { inSplit } from "./main-view.js";
 export function favInner(it, size = 16) {
   const f = it.fav || ["•", "#8a817a"];
   if (f[0].startsWith("i-")) return use(f[0], size - 2);
-  return `<span class="fav" style="background:${esc(f[1])}" aria-hidden="true">${esc(f[0])}${it.site === "ext" && it.url && !/^(localhost|[\d.]+)([:/]|$)/.test(it.url) ? `<img src="https://${esc(host(it.url))}/favicon.ico" alt="" loading="lazy">` : ""}</span>`;
+  return `<span class="fav" style="background:${esc(f[1])}" aria-hidden="true">${esc(f[0])}${it.site === "ext" && it.url && !/^(localhost|[\d.]+)([:/]|$)/.test(it.url) ? `<img src="${esc(it.icon || `https://${host(it.url)}/favicon.ico`)}" alt="" loading="lazy">` : ""}</span>`;
 }
 export const favHTML = (it, size = 16) => `<span class="ic"><span class="ii">${favInner(it, size)}</span></span>`;
 export function iconHTML(it, nk = 0, size = 16) {

@@ -2,7 +2,7 @@
 
 Browser tabs and coding-agent chats in one quiet sidebar.
 
-> **Status: early.** Real chats from your T3 Code server work today: read, start, send, answer questions and stop. Web pages still open in your own browser. The desktop window and the agent tools are next, in the stages listed under [Roadmap](#roadmap).
+> **Status: early.** Real chats from your T3 Code server work today: read, start, send, answer questions and stop. The desktop app opens real web pages in its tabs, next to them. The tools for agents are next, in the stages listed under [Roadmap](#roadmap).
 
 Copper Code is **unofficial**. It is not affiliated with, endorsed by or maintained by T3 Tools, Inc. It contains no T3 Code source. It uses a T3 Code server you already run as its engine, through the interface that server offers to outside programs.
 
@@ -22,6 +22,20 @@ The design was settled on a clickable prototype, kept in [`design/final-v3.html`
 ## Run it
 
 Needs Node 22 or later.
+
+### The app
+
+```sh
+git clone https://github.com/collinrijock/copper-code.git
+cd copper-code
+npm install && npx install-electron
+npm run app         # try it
+npm run app:build   # make the app for this computer, in dist/
+```
+
+Every tab is a real page (Chromium), with its own logins, kept apart from the app and from your other browsers. Links that open a new tab become tabs beside the one they came from. ⌘T, ⌘W, ⌘K, ⌘L and the rest work from inside a page, and ⌘F finds in it.
+
+### In a browser instead
 
 ```sh
 git clone https://github.com/collinrijock/copper-code.git
@@ -66,7 +80,7 @@ The checks drive the screen in a real browser with Playwright.
 
 1. **Repo and screen** (done): the design split into plain files behind a data seam, with its checks.
 2. **Real chats** (done): list, open, start, send, stop and answer questions on a T3 Code server.
-3. **The app window**: a desktop shell with real page tabs.
+3. **The app window** (done): a desktop shell with real page tabs.
 4. **Agents reach you, and drive tabs**: an "ask the person" tool and browser tools for agents.
 5. **Voice and packaging**.
 

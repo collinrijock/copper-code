@@ -9,6 +9,7 @@ import { renderMain } from "./main-view.js";
 import { dropBlank } from "./create.js";
 import { hideSuggest } from "./results.js";
 import { hideHC } from "./hovercard.js";
+import { pageCan, pageGo } from "./pages.js";
 
 export function fieldLabel() { const it = items[S.cur]; if (!LIVE(it)) return ""; return isChat(it) ? it.title : it.blank ? "" : host(it.url); }
 export function syncField(force) {
@@ -36,10 +37,10 @@ export function open(id, { push = true, focusRow = false } = {}) {
   document.title = `${it.title} · Copper Code`;
   updateNav();
 }
-export function updateNav() { $("#back").disabled = !S.hist.some((h) => LIVE(items[h])); $("#fwd").disabled = !S.fut.some((h) => LIVE(items[h])); }
+export function updateNav() { $("#back").disabled = !pageCan(-1) && !S.hist.some((h) => LIVE(items[h])); $("#fwd").disabled = !pageCan(1) && !S.fut.some((h) => LIVE(items[h])); }
 
 export function wire() {
-  $("#back").onclick = () => { while (S.hist.length) { const id = S.hist.pop(); if (LIVE(items[id])) { S.fut.push(S.cur); open(id, { push: false }); return; } } };
-  $("#fwd").onclick = () => { while (S.fut.length) { const id = S.fut.pop(); if (LIVE(items[id])) { S.hist.push(S.cur); open(id, { push: false }); return; } } };
-  $("#reload").onclick = () => { const v = $("#main .site, #main .pagefull, #main .blankpage"); if (v) { v.classList.remove("reload"); void v.offsetWidth; v.classList.add("reload"); } };
+  $("#back").onclick = () => { if (pageGo(-1)) return; while (S.hist.length) { const id = S.hist.pop(); if (LIVE(items[id])) { S.fut.push(S.cur); open(id, { push: false }); return; } } };
+  $("#fwd").onclick = () => { if (pageGo(1)) return; while (S.fut.length) { const id = S.fut.pop(); if (LIVE(items[id])) { S.hist.push(S.cur); open(id, { push: false }); return; } } };
+  $("#reload").onclick = () => { if (pageGo(0)) return; const v = $("#main .site, #main .pagefull, #main .blankpage"); if (v) { v.classList.remove("reload"); void v.offsetWidth; v.classList.add("reload"); } };
 }

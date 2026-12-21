@@ -7,7 +7,7 @@ Copper Code is a small app: one screen, one helper process, and adapters to the 
 ```
 app/      the screen: plain HTML, CSS and ES modules, no framework and no build step
 server/   the helper: a plain Node HTTP server with no framework
-shell/    the desktop window (Electron): real page tabs. Added in stage 3
+shell/    the desktop window (Electron): real page tabs
 test/     Playwright checks and unit tests
 design/   the agreed clickable prototype (final-v3), with its briefs, rubric and ledger
 ```
@@ -45,6 +45,12 @@ Everything the pretend agents do in the demo (reply, take steps, raise an ask, d
 - Copper Code's own MCP server for agents: "ask the person" and browser tools. Added in stage 4.
 - Binds to `127.0.0.1` only, and answers only its own screen: another site's request, or another name pointed at this machine, gets a 403.
 - Sends a content security policy, so nothing but the app's own files ever runs.
+
+## The window
+
+`shell/main.js` runs the helper inside the app (or uses one already on the port) and shows the screen. Each page tab is a `<webview>`: `app/js/pages.js` keeps them in one layer over the main view and lays each on its tab's pane, so redrawing the screen never touches a page, and menus and cards still open over it. At most 12 pages stay loaded; a tab beyond that loads again when you open it.
+
+A page is a guest. It runs sandboxed in its own session, with no Node, no preload script and no access to the helper's screen. Only `http` and `https` load. It asks before using the camera, microphone, location, notifications or clipboard, and before opening another app.
 
 ## Rules
 

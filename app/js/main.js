@@ -31,6 +31,7 @@ import { wire as wireVoice } from "./voice.js";
 import { hbHeld, wire as wireDrive } from "./drive.js";
 import { wire as wireDock } from "./dock.js";
 import { loadState, resetState, startSaving, saveSoon, saveState, sentOnLoad } from "./persist.js";
+import { wire as wirePages } from "./pages.js";
 import { mergeEngine, wire as wireSync } from "./sync.js";
 import { source } from "./source/index.js";
 import { installHooks } from "./hooks.js";
@@ -61,6 +62,7 @@ wireDrive();
 wireDock();
 wireChatView();
 wireSync();
+wirePages();
 
 source.on("chat", chatChanged);
 source.on("ask", askRaised);

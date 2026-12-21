@@ -41,12 +41,13 @@ export function startThread(fid) {
   $("[data-composer]", main)?.focus();
   announce(f ? `New chat in ${f.name}, runs on ${f.machine}. Type your first message.` : "New chat in Today. You'll pick its project when you send.");
 }
-export function askAbout(pid, q = "") {
+export function askAbout(pid, q = "", quote = "") {
   const pg = items[pid]; if (!LIVE(pg)) return;
   const t = mkChat({ title: q ? cap(q).slice(0, 80) : `About ${pg.title}`, fresh: !q });
   moveItem(t.id, "i:" + pid, Infinity); pg.collapsed = false;
   syncProjects();
   open(t.id);
+  if (quote) { S.drafts[t.id] = `> ${quote.replace(/\s*\n\s*/g, "\n> ")}\n\n`; renderMain(); }
   if (q) send(t, q); else $("[data-composer]", main)?.focus();
   announce(`New chat under ${pg.title}`);
 }
