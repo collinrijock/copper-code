@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(function () { var t = "auto"; try { t = localStorage.getItem("cc-theme") || "auto"; } catch (e) {} var d = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches); document.documentElement.dataset.theme = d ? "dark" : "light"; document.documentElement.dataset.pref = t; })();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Copper Code</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/palette.css">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/popovers.css">
+<link rel="stylesheet" href="css/demo-sites.css">
+<link rel="stylesheet" href="css/items.css">
+<link rel="stylesheet" href="css/asks.css">
+</head>
+<body data-wash="cc">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-claude" viewBox="0 0 16 16"><g stroke="#d97757" stroke-width="2" stroke-linecap="round"><path d="M8 1.6v12.8M1.6 8h12.8M3.5 3.5l9 9M12.5 3.5l-9 9"/></g></symbol>
+  <symbol id="i-codex" viewBox="0 0 16 16"><rect x=".5" y=".5" width="15" height="15" rx="4" style="fill:var(--gbg)"/><path d="M4.5 5.5 7 8l-2.5 2.5M8.5 10.8h3.2" style="stroke:var(--gfg)" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-opencode" viewBox="0 0 16 16"><rect x="1.1" y="1.1" width="13.8" height="13.8" rx="3.6" fill="none" style="stroke:var(--gbg)" stroke-width="1.6"/><rect x="4.6" y="4.6" width="6.8" height="6.8" rx="1.2" style="fill:var(--gbg)"/></symbol>
+  <symbol id="i-gh" viewBox="0 0 16 16"><path style="fill:currentColor" d="M8 .5a7.5 7.5 0 0 0-2.4 14.6c.4.1.5-.2.5-.4v-1.4c-2.1.5-2.5-1-2.5-1-.3-.9-.8-1.1-.8-1.1-.7-.5 0-.5 0-.5.8.1 1.2.8 1.2.8.7 1.2 1.8.8 2.2.6.1-.5.3-.8.5-1-1.7-.2-3.4-.8-3.4-3.7 0-.8.3-1.5.8-2-.1-.2-.3-1 .1-2 0 0 .6-.2 2.1.8a7 7 0 0 1 3.8 0c1.4-1 2.1-.8 2.1-.8.4 1 .2 1.8.1 2 .5.5.8 1.2.8 2 0 2.9-1.8 3.5-3.4 3.7.3.2.5.7.5 1.4v2.1c0 .2.1.5.6.4A7.5 7.5 0 0 0 8 .5Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path style="fill:currentColor" d="M12.2 1.5h2.2L9.6 6.9 15.2 14.5h-4.4L7.4 10l-3.9 4.5H1.3l5.1-5.8L1 1.5h4.5l3.1 4.1 3.6-4.1Zm-.8 11.7h1.2L4.7 2.7H3.4l8 10.5Z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 16 16"><path d="M13 8H3m4-4L3 8l4 4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-reload" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 16 16"><path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-car" viewBox="0 0 12 12"><path d="m4.5 3 3 3-3 3" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevd" viewBox="0 0 16 16"><path d="m4.5 6.5 3.5 3.5 3.5-3.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 13V3.5M4 7.5l4-4 4 4" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M2 8h12M8 2c1.8 1.7 2.6 3.7 2.6 6S9.8 12.3 8 14C6.2 12.3 5.4 10.3 5.4 8S6.2 3.7 8 2Z" stroke="currentColor" stroke-width="1.3" fill="none"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-side" viewBox="0 0 16 16"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2.2" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M6 3v10" stroke="currentColor" stroke-width="1.3"/><path d="M3.4 5.4h1.2M3.4 7.4h1.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></symbol>
+  <symbol id="i-lib" viewBox="0 0 16 16"><path d="M2.5 2.5v11M5.5 2.5v11M8.3 3.2l3.9 10.1" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M1.8 13.5h12.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M8 1.8v1.7M8 12.5v1.7M14.2 8h-1.7M3.5 8H1.8M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2M12.4 12.4l-1.2-1.2M4.8 4.8 3.6 3.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2 4.6c0-.9.7-1.6 1.6-1.6h2.6l1.5 1.6h4.7c.9 0 1.6.7 1.6 1.6v5.2c0 .9-.7 1.6-1.6 1.6H3.6c-.9 0-1.6-.7-1.6-1.6Z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cursor" viewBox="0 0 16 16"><path d="M2 1.5 13.5 7 8.3 8.3 6.8 13.8Z" fill="#2f6fe0" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 16 16"><g fill="currentColor"><circle cx="3.5" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="12.5" cy="8" r="1.3"/></g></symbol>
+  <symbol id="i-mic" viewBox="0 0 16 16"><g stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></g></symbol>
+</defs></svg>
+
+<div class="app">
+  <nav data-col id="col" aria-label="Copper Code sidebar">
+    <div class="top">
+      <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+      <button class="ib" id="sidetog" data-sidetog aria-label="Hide sidebar" aria-expanded="true" aria-controls="col"><svg width="16" height="16" aria-hidden="true"><use href="#i-side"/></svg></button>
+      <div class="navb">
+        <button class="ib" id="back" aria-label="Back" title="Back"><svg width="15" height="15"><use href="#i-back"/></svg></button>
+        <button class="ib" id="fwd" aria-label="Forward" title="Forward"><svg width="15" height="15"><use href="#i-fwd"/></svg></button>
+        <button class="ib" id="reload" aria-label="Reload" title="Reload"><svg width="15" height="15"><use href="#i-reload"/></svg></button>
+      </div>
+    </div>
+    <div class="fieldwrap">
+      <input data-field id="field" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="field-lb" aria-label="Go to a URL, search tabs and chats, or ask an agent" placeholder="Search, enter a URL, or ask">
+      <div class="suggest" id="sugg" hidden></div>
+    </div>
+    <div class="favsec" id="favsec" data-section="favorites">
+      <div class="pins" id="favs" role="group" aria-label="Favourites, shared by every Space"></div>
+      <div id="favkids"></div>
+    </div>
+    <div class="spname" id="spname"></div>
+    <div class="scroll" id="scroll"></div>
+    <p class="tcap" id="tcap" hidden></p>
+    <div class="foot">
+      <button class="ib" id="libbtn" data-library aria-haspopup="dialog" aria-expanded="false" aria-label="Library: settled tabs and chats" title="Library"><svg width="16" height="16" aria-hidden="true"><use href="#i-lib"/></svg></button>
+      <button class="ib" id="setbtn" aria-haspopup="dialog" aria-expanded="false" aria-label="Settings" title="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#i-gear"/></svg></button>
+      <button data-usage id="usage" aria-haspopup="dialog" aria-expanded="false" aria-label="Usage" title="Usage and limits"></button>
+      <div class="chips" id="chips" role="group" aria-label="Spaces"></div>
+      <button class="ib" id="newspace" aria-haspopup="dialog" aria-expanded="false" aria-label="New Space" title="New Space"><svg width="15" height="15" aria-hidden="true"><use href="#i-plus"/></svg></button>
+    </div>
+  </nav>
+  <div class="colscrim" id="colscrim"></div>
+  <div class="floatbar" id="floatbar"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div><button class="ib" data-sidetog id="sidetog2" aria-label="Show sidebar" aria-expanded="false" aria-controls="col"><svg width="16" height="16" aria-hidden="true"><use href="#i-side"/></svg></button></div>
+  <main id="main" tabindex="-1" aria-live="off"></main>
+</div>
+
+<div class="palwrap" id="palwrap" hidden>
+  <div data-palette role="dialog" aria-modal="true" aria-label="Search tabs and chats, or ask an agent">
+    <div class="pal-in"><svg width="16" height="16"><use href="#i-search"/></svg><input id="palin" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Search tabs and chats" placeholder="Search tabs and chats, enter a URL, or ask"></div>
+    <div class="pal-list" id="pallist"></div>
+    <div class="pal-foot"><div class="sg-hint" id="palhint"></div></div>
+  </div>
+</div>
+<div class="hc" id="hc" role="tooltip"></div>
+<div class="hud" id="hud" aria-hidden="true"></div>
+<div class="ghost" id="ghost" aria-hidden="true" hidden></div>
+<div class="dropline" id="dropline" aria-hidden="true" hidden></div>
+<div class="akdock" id="akdock"></div>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="asklive" class="sr" role="status" aria-live="polite"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

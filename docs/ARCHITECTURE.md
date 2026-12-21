@@ -1,0 +1,51 @@
+# Architecture
+
+Copper Code is a small app: one screen, one helper process, and adapters to the things it doesn't own. It contains no T3 Code source and no Copper source.
+
+## The parts
+
+```
+app/      the screen: plain HTML, CSS and ES modules, no framework and no build step
+server/   the helper: a plain Node HTTP server with no framework
+shell/    the desktop window (Electron): real page tabs. Added in stage 3
+test/     Playwright checks and unit tests
+design/   the agreed clickable prototype (final-v3), with its briefs, rubric and ledger
+```
+
+`npm start` runs the helper, which serves the screen at `http://127.0.0.1:4317`.
+
+## What owns what
+
+| Data | Owner | Where it lives |
+| --- | --- | --- |
+| Chats: messages, steps, status, questions | The engine (a T3 Code server) | In the engine. Copper Code reads and writes through the engine's interface for outside programs |
+| Organisation: Favourites, Pinned, Today, folders, nesting, order, Spaces, settle times | Copper Code | `~/.copper-code/state.json`, written by the helper |
+| Pages: address, title, icon, history | Copper Code | The same state file, plus the desktop window's live tabs |
+| Asks raised through Copper Code's own tool | Copper Code | In the helper's memory and the state file, until answered |
+
+A chat in the sidebar is an *item* that points at an engine chat. A page is an item that points at an address. Both are the same kind of row, and either can sit under the other.
+
+## The source seam
+
+The screen never talks to an engine directly. It talks to a **source**, an object with one fixed shape (`app/js/source/README.md` is the reference). There are two:
+
+- `demo`: the prototype's built-in sample data and pretend agents. It needs no engine, and every screen check runs against it.
+- `t3`: real chats from a T3 Code server, through the helper.
+
+Everything the pretend agents do in the demo (reply, take steps, raise an ask, drive a tab) arrives through the same calls and events the real engine uses.
+
+## The helper
+
+- Serves `app/`.
+- `GET /api/events`: a server-sent event stream to the screen (chat changed, ask raised, ask resolved).
+- `/api/*`: what the screen needs: list chats, read a chat, start one, send, answer.
+- Engine adapter for T3 Code: the server's MCP endpoint for listing, reading, starting and sending, and the `t3` command for answering on the same machine. Added in stage 2.
+- Copper Code's own MCP server for agents: "ask the person" and browser tools. Added in stage 4.
+- Binds to `127.0.0.1` only.
+
+## Rules
+
+- No framework and no bundler for the screen. Files are served as written.
+- Runtime dependencies stay near zero. Add one only when writing the code by hand would be worse.
+- The demo source must keep every screen check passing, so the design can't drift while the real engine is wired in.
+- Never store an engine token in the repo or in the state file in plain sight of the screen. The helper holds it.

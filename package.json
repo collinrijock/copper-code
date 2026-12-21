@@ -1,0 +1,18 @@
+{
+  "name": "copper-code",
+  "version": "0.0.1",
+  "description": "Browser tabs and coding-agent chats in one quiet sidebar. Uses a running T3 Code server as its engine.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "bin": { "copper-code": "bin/copper-code.js" },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node test/run.js",
+    "test:full": "node test/run.js --full"
+  },
+  "devDependencies": {
+    "playwright": "1.64.1"
+  }
+}
