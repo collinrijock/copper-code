@@ -3,7 +3,7 @@ import { $, $$, plural, short } from "./util.js";
 import { kb, KS } from "./platform.js";
 import { now } from "./clock.js";
 import { announce, col, field, main, tree } from "./dom.js";
-import { items, LIVE, N, S, space, SPACES, spIdx } from "./store.js";
+import { items, LIVE, N, S, space, SPACES, spIdx, usedAt } from "./store.js";
 import { descendants, nodesIn, place, spotOf, touch } from "./tree.js";
 import { rebindText, syncProjects } from "./projects.js";
 import { isActive, settlesSoon, subtreeLive } from "./lifecycle.js";
@@ -109,7 +109,7 @@ export function sweep() {
   const t = now(), out = [];
   for (const it of Object.values(items)) {
     if (it.section !== "today" || it.parent || isActive(it)) continue;
-    const last = Math.max(...subtreeLive(it).map((d) => d.lastActive));
+    const last = Math.max(...subtreeLive(it).map(usedAt));
     if (t - last >= S.after) out.push(it);
   }
   const undo = out.length ? snapshot() : null;

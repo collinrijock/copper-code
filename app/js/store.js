@@ -11,6 +11,8 @@ export const isChat = (it) => it?.kind === "chat";
 export const isPage = (it) => it?.kind === "page";
 export const domKind = (it) => (isChat(it) ? "thread" : "page");
 export const LIVE = (it) => !!it && (it.section === "fav" || it.section === "pinned" || it.section === "today");
+/* when you or its agent last used it: what Today's clock counts from */
+export const usedAt = (it) => Math.max(it.lastActive, it.seen || 0);
 export const KEPT = (sec) => sec === "fav" || sec === "pinned";
 function add(o) { return (items[o.id] = Object.assign({ parent: null, folder: null, space: null, ord: N.ord++, lastActive: now() - 40 * MINS, collapsed: false }, o)); }
 export function addChat(id, o) { return add(Object.assign({ id, kind: "chat", msgs: [], tasks: [], status: "idle", proj: null }, o)); }

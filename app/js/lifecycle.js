@@ -1,6 +1,6 @@
 // Today's lifecycle: what counts as active, what settles soon, and whether a kept page is away from its pinned address.
 import { HRS, now } from "./clock.js";
-import { folders, isChat, isPage, KEPT, S, settleWord } from "./store.js";
+import { folders, isChat, isPage, KEPT, S, settleWord, usedAt } from "./store.js";
 import { descendants, rootOf } from "./tree.js";
 import { inSplit } from "./main-view.js";
 
@@ -9,7 +9,7 @@ export function isActive(r) { const sp = inSplit() ? S.split : []; return subtre
 export function settlesSoon(it) {
   const r = rootOf(it);
   if (S.after === Infinity || r.section !== "today" || isActive(r)) return false;
-  const left = S.after - (now() - Math.max(...subtreeLive(r).map((d) => d.lastActive)));
+  const left = S.after - (now() - Math.max(...subtreeLive(r).map(usedAt)));
   return left > 0 && left <= HRS;
 }
 export function lifeLine(it) {

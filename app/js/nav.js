@@ -1,5 +1,6 @@
 // Opening an item, the field's text, and Back, Forward and Reload.
 import { $, host } from "./util.js";
+import { now } from "./clock.js";
 import { field } from "./dom.js";
 import { folders, isChat, items, LIVE, S, space, spIdx } from "./store.js";
 import { rootOf, touch } from "./tree.js";
@@ -29,7 +30,7 @@ export function open(id, { push = true, focusRow = false } = {}) {
   S.cur = id;
   if (it.section !== "fav") space().cur = id;
   if (it.parent && items[it.parent]) items[it.parent].active = id;
-  touch(it);
+  if (it.fixed) it.seen = now(); else touch(it); // a real chat's time is its last message, not your last look
   renderCol(); renderMain(); syncField(true); hideHC();
   if (focusRow) focusRowById(id);
   document.title = `${it.title} · Copper Code`;

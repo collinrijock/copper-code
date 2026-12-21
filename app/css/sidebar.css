@@ -140,3 +140,8 @@ html[data-theme="dark"] .fav { box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 [data-row]:focus-visible, .folder:focus-visible, .newtab:focus-visible, .opt:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .pop :focus-visible { outline-offset: 1px; }
+
+/* Today by what matters: small group names, then rows whose weight follows their state. Bold needs you or is news, plain is working, quiet is read */
+.tgrp { padding: 10px 8px 3px; font-size: 11px; font-weight: 600; color: var(--col-mut); } .tgrp.need { color: var(--wait-ink); }
+.tree > .tgrp:first-child { padding-top: 5px; }
+[data-row].news .t { font-weight: 600; } [data-row].read:not([aria-current="page"]) .t { color: var(--col-mut); }

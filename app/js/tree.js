@@ -83,7 +83,7 @@ export function moveItem(id, key, idx = Infinity, only = null) {
   const moved = [it, ...carry(it, oldSec, only)];
   if (oldSec === "pinned" && inf.section === "today") it.pinTo = Object.assign({}, it.pinTo, was);
   moved.forEach((m) => keepUrl(m, inf.section));
-  delete it.unpinTo; delete it.favFrom;
+  delete it.unpinTo; delete it.favFrom; delete it.auto;
   if (KEPT(inf.section)) moved.forEach((m) => delete m.pinTo);
   if (inf.section === "today" && oldSec !== "today") moved.forEach(touch);
   if (inf.section !== "settled") moved.forEach((m) => { delete m.settledAt; delete m.settleOp; });

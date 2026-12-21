@@ -18,28 +18,29 @@ function stepLine(i, root) {
 const parse = (s) => { try { return JSON.parse(s); } catch (e) { return null; } };
 const said = (v) => (Array.isArray(v) ? v.join(", ") : String(v ?? ""));
 
-/* a T3 timeline as the screen's messages: what you said, what the agent said, and its work folded in between */
+/* a T3 timeline as the screen's messages. Each turn reads in three parts: what you said, one line that holds all the work, and the answer. What the agent said along the way is part of the work */
 export function toMessages(items, { more = false, root = "" } = {}) {
   const out = more ? [["meta", "Earlier messages are in T3 Code"]] : [];
-  let steps = [], from = 0, to = 0, last = 0, tasks = [], echo = null;
+  let steps = [], note = "", noteAt = 0, from = 0, to = 0, last = 0, tasks = [], echo = null;
   const flush = () => { if (steps.length) out.push(["steps", Math.max(1, Math.round((to - from) / 60000)), steps]); steps = []; };
+  const answer = () => { flush(); if (note) out.push(["agent", note]); note = ""; };
   for (const i of items) {
     const at = Date.parse(i.updatedAt) || last;
-    if (i.type === "user_message") { flush(); if (i.text && i.text.trim() !== echo) out.push(["you", i.text.trim()]); echo = null; }
-    else if (i.type === "assistant_message") { if (i.text?.trim()) { flush(); out.push(["agent", i.text.trim()]); } }
+    if (i.type === "user_message") { answer(); if (i.text && i.text.trim() !== echo) out.push(["you", i.text.trim()]); echo = null; }
+    else if (i.type === "assistant_message") { if (i.text?.trim()) { if (note) { if (!steps.length) from = last || at; steps.splice(noteAt, 0, "Said " + one(note, 280)); } note = i.text.trim(); noteAt = steps.length; to = at; } }
     else if (i.type === "user_input_request") {
-      const d = parse(i.text); flush();
+      const d = parse(i.text); answer();
       if (i.status === "completed" && d?.answers) for (const q of d.questions || []) { const a = said(d.answers[q.id]); if (a) { out.push(["you", a, "qa", "", q.question]); echo = `${q.question}\n${a}`; } }
     }
     else if (i.type === "todo_list") tasks = String(i.text || "").split("\n").map((l) => /^\[(\w+)\]\s*(.*)$/.exec(l)).filter(Boolean).map((m) => [m[1] === "completed" ? 1 : 0, m[2]]);
-    else if (i.type === "run_interrupt_result") { flush(); out.push(["meta", "Stopped"]); }
+    else if (i.type === "run_interrupt_result") { answer(); out.push(["meta", "Stopped"]); }
     else if (["reasoning", "checkpoint", "run_interrupt_request", "approval_request", "context_window", "usage"].includes(i.type)) { /* not something to read */ }
     else if (i.type === "command_execution" && i.title === "Workspace ready") { /* T3's own set-up */ }
-    else if (/error|failure/.test(i.type)) { flush(); out.push(["agent", `**${one(i.title || "Something went wrong")}**\n\n${one(i.text, 600)}`]); }
+    else if (/error|failure/.test(i.type)) { answer(); out.push(["agent", `**${one(i.title || "Something went wrong")}**\n\n${one(i.text, 600)}`]); }
     else { if (!steps.length) from = last || at; to = at; steps.push(stepLine(i, root)); }
     last = at;
   }
-  flush();
+  answer();
   return { msgs: out, tasks };
 }
 
@@ -61,13 +62,14 @@ export class Engine {
       id: this.screenId(t.threadId), title: t.title, agent: t.providerInstanceId, model: m?.label || t.model, effort: "", machine: this.label, dir: pj?.workspaceRoot || "", project: pj?.title || "",
       status: t.waitingForInput && !asking ? "waiting" : t.status === "failed" ? "failed" : BUSY.includes(t.status) ? "working" : "idle",
       active: Date.parse(t.updatedAt) || 0, created: Date.parse(t.createdAt) || 0, pinned: !!t.pinned, link: t.link || "",
+      ...(t.relationshipToParent === "fork" && t.parentThreadId ? { parentChat: this.screenId(t.parentThreadId) } : {}),
       ...(t.branch !== undefined ? { branch: t.branch || "" } : {}),
     };
   }
   async list() {
     const out = []; let cursor = 0;
     for (let page = 0; cursor !== null && page < 10; page++) { const r = await this.mcp.call("t3_thread_list", { allProjects: true, settled: false, limit: 100, cursor }); out.push(...r.threads); cursor = r.nextCursor; }
-    return out.filter((t) => t.relationshipToParent !== "subagent" && !t.delegatedFrom);
+    return out.filter((t) => t.relationshipToParent !== "subagent" && !t.delegatedFrom && !t.snoozed);
   }
   /* everything the screen needs before it draws */
   async start() {
@@ -116,8 +118,9 @@ export class Engine {
     const tid = this.threadId(id), c = await this.pull(tid); this.reads.get(tid).sent = JSON.stringify(c);
     return c;
   }
+  /* finds what is newly asked and what no longer is; returns how to say so, for after the screen has the chats they belong to */
   async questions(threads) {
-    const live = new Set();
+    const live = new Set(), say = [];
     await Promise.all(threads.filter((t) => t.waitingForInput).map(async (t) => {
       const { requestIds = [] } = await this.mcp.call("t3_pending_request", { action: "list", threadId: t.threadId });
       for (const r of requestIds) {
@@ -128,17 +131,18 @@ export class Engine {
           const id = "q" + crypto.createHash("sha256").update(`${r}\n${x.id}\n${this.tries}`).digest("hex").slice(0, 14);
           const ask = { id, chat: this.screenId(t.threadId), kind: "question", text: x.question + (x.multiSelect ? " You can pick more than one: type them with commas." : ""), options: (x.options || []).map((o) => o.label), notes: (x.options || []).map((o) => (o.description === o.label ? "" : o.description || "")), confirm: false };
           this.asks.set(id, { ask, thread: t.threadId, request: r, q: x, group });
-          this.emit("ask", ask);
+          say.push(["ask", ask]);
         });
       }
     }));
-    for (const [id, a] of this.asks) if (!live.has(a.request) && !this.answering?.has(a.request)) { this.asks.delete(id); this.emit("ask-resolved", { chat: this.screenId(a.thread), ask: id, how: "answered" }); }
+    for (const [id, a] of this.asks) if (!live.has(a.request) && !this.answering?.has(a.request)) { this.asks.delete(id); say.push(["ask-resolved", { chat: this.screenId(a.thread), ask: id, how: "answered" }]); }
+    return say;
   }
 
   /* one look at T3: the list, open questions, and the chats the screen has read */
   async look() {
     const threads = await this.list(), was = this.threads, now = new Map(threads.map((t) => [t.threadId, t]));
-    await this.questions(threads);
+    const say = await this.questions(threads);
     this.threads = now;
     for (const t of threads) {
       const old = was.get(t.threadId), s = this.summary(t), sig = JSON.stringify(s);
@@ -146,8 +150,9 @@ export class Engine {
       else if (sig !== this.sigs.get(t.threadId)) this.emit("chat", { chat: s.id, ...s });
       this.sigs.set(t.threadId, sig);
     }
-    /* a chat that left the list was settled or archived in T3: it is idle here, and stays where you put it */
-    for (const [tid, t] of was) if (!now.has(tid) && this.reads.has(tid)) this.emit("chat", { chat: this.screenId(tid), status: "idle" });
+    for (const [type, d] of say) this.emit(type, d);
+    /* a chat that left the list was settled or archived in T3: it is idle here, and goes to the Library */
+    for (const [tid, t] of was) if (!now.has(tid)) { this.emit("chat", { chat: this.screenId(tid), status: "idle" }); this.emit("left", { chat: this.screenId(tid) }); }
     await Promise.all([...this.reads].map(async ([tid, c]) => {
       const t = now.get(tid); if (!t) return;
       const mark = `${t.updatedAt} ${t.status} ${t.itemCount} ${t.waitingForInput}`; if (mark === c.mark && !BUSY.includes(t.status)) return;

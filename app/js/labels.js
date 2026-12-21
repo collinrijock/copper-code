@@ -7,6 +7,7 @@ import { kidsOf, rootOf } from "./tree.js";
 import { projName } from "./projects.js";
 import { backable, settlesSoon } from "./lifecycle.js";
 import { tabHand } from "./sidebar.js";
+import { unread } from "./sync.js";
 import { inSplit } from "./main-view.js";
 
 export function favInner(it, size = 16) {
@@ -36,5 +37,5 @@ export function whereOf(it) {
 export function label(it) {
   const par = items[it.parent], nk = kidsOf(it.id).length;
   const k = isChat(it) ? `${AG[it.agent].name} chat, ${stat(it)}, ${projName(it)} on ${it.machine}` : `tab, ${it.blank ? "empty" : host(it.url)}`;
-  return `${it.title}, ${k}${par ? `, under ${par.title}` : ""}${nk ? `, ${kidsWord(it)} inside` : ""}${tabHand(it) ? `, ${tabHand(it)}` : ""}${it.driving ? ", agent is driving" : ""}${backable(it) ? `, away from its pinned page, ${MAC ? "Option" : "Alt"}+Left goes back` : ""}${settlesSoon(it) ? ", settles soon" : ""}${S.cur !== it.id && inSplit() && S.split.includes(it.id) ? ", other side of the split view" : ""}`;
+  return `${it.title}, ${k}${unread(it) ? ", finished since you looked" : ""}${par ? `, under ${par.title}` : ""}${nk ? `, ${kidsWord(it)} inside` : ""}${tabHand(it) ? `, ${tabHand(it)}` : ""}${it.driving ? ", agent is driving" : ""}${backable(it) ? `, away from its pinned page, ${MAC ? "Option" : "Alt"}+Left goes back` : ""}${settlesSoon(it) ? ", settles soon" : ""}${S.cur !== it.id && inSplit() && S.split.includes(it.id) ? ", other side of the split view" : ""}`;
 }

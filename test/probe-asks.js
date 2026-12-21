@@ -3183,7 +3183,8 @@ await step("FV12 the transcript fades out under the header", async () => {
     await p.evaluate(() => { A.feat = null; renderDock(); }); await W(p, 100);
     const rest = await p.evaluate(() => { const c = document.querySelector("#convo"); c.scrollTop = 0; const m = c.querySelector("[data-msg]").getBoundingClientRect(), v = c.getBoundingClientRect(); return { gap: Math.round(m.top - v.top), mask: getComputedStyle(c).maskImage || getComputedStyle(c).webkitMaskImage }; });
     // scroll until a line of the first message is cut by the top edge
-    const v = await p.evaluate(() => { const c = document.querySelector("#convo"), m = c.querySelector("[data-msg]"); c.scrollTop += m.getBoundingClientRect().top - c.getBoundingClientRect().top + 9; const r = c.getBoundingClientRect(); return { x: Math.round(r.left) + 24, y: Math.round(r.top), w: Math.round(r.width) - 60, cut: Math.round(m.getBoundingClientRect().top - r.top), top: Math.round(c.scrollTop) }; });
+    const v = await p.evaluate(() => { const c = document.querySelector("#convo"), m = c.querySelector("[data-msg]"); c.scrollTop += m.getBoundingClientRect().top - c.getBoundingClientRect().top + 19; // past its padding, into the words
+      const r = c.getBoundingClientRect(); return { x: Math.round(r.left) + 24, y: Math.round(r.top), w: Math.round(r.width) - 60, cut: Math.round(m.getBoundingClientRect().top - r.top), top: Math.round(c.scrollTop) }; });
     await W(p, 150);
     const edge = await spread(p, { x: v.x, y: v.y, width: v.w, height: 1 }), below = await spread(p, { x: v.x, y: v.y + 20, width: v.w, height: 12 });
     await shot(p, `extra-final-12-top-fade${sfx}.png`);

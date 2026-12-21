@@ -20,16 +20,16 @@ async function rig(fill = () => {}) {
   return g;
 }
 const step = async (id, f, fill) => { let g; try { g = await rig(fill); await f(g); } catch (e) { ok(id, false, e.message.split("\n").slice(0, 2).join(" ")); } finally { await g?.close(); } };
-const chat = (T, title, more) => { const t = T.add({ title, ...more }); T.say(t, "user_message", "Fix " + title); T.say(t, "command_execution", "$ npm test\nok", { title: "Ran command" }); T.say(t, "file_change", "/home/me/src/demo/a.js\n--- a/a.js\n+++ b/a.js\n", { title: "Changed files" }); T.say(t, "assistant_message", `**Done** with ${title} <img src=x onerror=alert(1)>`); return t; };
+const chat = (T, title, more) => { const t = T.add({ title, ...more }); T.say(t, "user_message", "Fix " + title); T.say(t, "command_execution", "$ npm test\nok", { title: "Ran command" }); T.say(t, "file_change", "/home/me/src/demo/a.js\n--- a/a.js\n+++ b/a.js\n", { title: "Changed files" }); T.say(t, "assistant_message", "Looking first."); T.say(t, "command_execution", "$ npm run lint", { title: "Ran command" }); T.say(t, "assistant_message", `**Done** with ${title} <img src=x onerror=alert(1)>`); return t; };
 
 await Promise.all([
   step("read", async ({ t3, p, row, convo, home }) => {
     ok("your chats replace the sample", (await p.locator("[data-row]").count()) === 3 && (await row("Alpha").count()) && !(await row("Tabs under their chats").count()));
     ok("a subagent's chat is left out", !(await row("Helper").count()));
-    ok("a chat pinned in T3 sits in its project's folder", (await p.locator('.folder', { hasText: "demo" }).count()) === 1);
+    ok("a chat pinned in T3 is in Pinned", (await p.locator('[data-section="pinned"] [data-row]', { hasText: "Pinned one" }).count()) === 1);
     ok("only what you open is read", new Set(t3.calls.filter(([n]) => n === "t3_thread_read").map(([, a]) => a.threadId)).size === 1);
-    await row("Alpha").click(); ok("it opens with your words, its work folded, and its reply drawn safely", await until(async () => /Fix Alpha[\s\S]*Worked 1 min · 2 steps[\s\S]*Done with Alpha <img/.test(await convo())), await convo());
-    await p.locator("[data-steps-toggle]").click(); ok("steps read as steps", /Ran\s+npm test\s+Edited\s+a\.js/.test(await p.locator(".steps").innerText()), await p.locator(".steps").innerText());
+    await row("Alpha").click(); ok("it opens with your words, its work folded in one line with what it said on the way, and its answer drawn safely", await until(async () => /Fix Alpha[\s\S]*Worked 1 min · 4 steps[\s\S]*Done with Alpha <img/.test(await convo())), await convo());
+    await p.locator("[data-steps-toggle]").click(); ok("steps read as steps", /Ran\s+npm test\s+Edited\s+a\.js\s+Said\s+Looking first\.\s+Ran\s+npm run lint/.test(await p.locator(".steps").innerText()), await p.locator(".steps").innerText());
     const long = [...t3.threads.values()].find((t) => t.title === "Long"); await row("Long").click(); ok("a long message is whole, and a long chat says there is more", await until(async () => { const c = await convo(); return c.includes("END") && /Earlier messages are in T3 Code/.test(c); }), long.items.length);
     ok("the sign-in is in a file only you can read, and never reaches the page", (fs.statSync(path.join(home, "connection.json")).mode & 0o77) === 0 && !(await p.content()).includes(JSON.parse(fs.readFileSync(path.join(home, "connection.json"))).token));
   }, (T) => { chat(T, "Helper", { relationshipToParent: "subagent" }); chat(T, "Pinned one", { pinned: true }); const l = T.add({ title: "Long" }); for (let i = 0; i < 130; i++) T.say(l, "user_message", "m" + i); T.say(l, "assistant_message", "word ".repeat(9000) + "END"); chat(T, "Alpha"); }),
@@ -41,6 +41,11 @@ await Promise.all([
     { t3.say(a, "assistant_message", "Writing", { status: "running" }); ok("a reply shows as it is written", await until(async () => /Writing$/m.test(await convo()))); a.items.at(-1).text = "Writing the docs now."; a.updatedAt = new Date(Date.now() + 9e5).toISOString(); ok("and grows in place", await until(async () => { const c = await convo(); return /Writing the docs now\./.test(c) && c.split("Writing").length === 2; }), await convo()); }
     ok("your message is there once", (await convo()).split("and the docs").length === 2);
     await p.locator("[data-stop]").click(); ok("Stop stops it", await until(async () => a.status === "interrupted" && /Stopped/.test(await convo()) && !(await p.locator("[data-stop]").isVisible())));
+    const groups = () => p.locator("[data-section=today]").evaluate((e) => [...e.querySelectorAll(".tgrp, [data-row] .t")].map((x) => (x.matches(".tgrp") ? "# " : "") + x.textContent));
+    const w = chat(t3, "Busy", { status: "running" }), q = chat(t3, "Asking"); t3.ask(q, [{ id: "x", header: "", question: "Which?", options: [] }]);
+    ok("Today reads: who needs you, who is working, then the rest", await until(async () => (await groups()).join("|") === "# Needs you|Asking|# Working|Busy|# Recent|Beta"), await groups());
+    w.status = "completed"; w.updatedAt = new Date(Date.now() + 9.5e5).toISOString(); ok("one that finishes leads Recent, bold until you open it", await until(async () => (await groups()).join("|") === "# Needs you|Asking|# Recent|Busy|Beta" && (await row("Busy").getAttribute("class")).includes("news")), await groups());
+    t3.threads.delete(w.threadId); t3.threads.delete(q.threadId); ok("ones settled in T3 leave for the Library", await until(async () => (await groups()).join("|") === "Beta"), await groups());
     const n = chat(t3, "Made in T3"); ok("a chat started in T3 appears", await until(() => row("Made in T3").count())); n.status = "failed"; n.updatedAt = new Date(Date.now() + 1e6).toISOString(); ok("one that fails says so", await until(() => row("Made in T3").locator(".st.failed").count()));
     t3.refuse = { t3_thread_send: "This thread is read only." }; await p.locator("[data-composer]").fill("precious words"); await p.keyboard.press("Enter");
     ok("a message T3 refuses comes back to the composer, with the reason", await until(async () => (await p.locator("[data-composer]").inputValue()) === "precious words" && /read only/.test(await p.locator(".toast").innerText())), await store("Object.values(s.items).map(i=>i.status)"));
@@ -91,4 +96,4 @@ await Promise.all([
   })(),
 ]);
 await browser.close();
-finish("t3", res.filter(Boolean).length, res.length, 43);
+finish("t3", res.filter(Boolean).length, res.length, 46);

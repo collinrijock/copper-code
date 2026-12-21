@@ -37,6 +37,8 @@ Then open `http://127.0.0.1:4317`. It starts with sample data and pretend agents
 2. In Copper Code, open Settings, check the address under **T3 Code**, and press **Connect**.
 3. T3 Code asks you to approve Copper Code. Choose **Full access**, so replies and Stop work in every chat.
 
+Today then reads in the order it matters: who needs you, who is working, then recent chats, bold when one finished since you last looked. Chats you settle in T3 Code move to the Library here.
+
 Your chats stay in T3 Code. Copper Code keeps only your layout and the sign-in, in `~/.copper-code`, readable only by you. A sign-in lasts 30 days. End it any time from Settings here, or in T3 Code under **Settings → Sharing & access**.
 
 T3 Code on another machine needs an `https` address. What doesn't work yet: approving a permission request (the chat links you to T3 Code for that), and messages older than the last hundred or so steps.

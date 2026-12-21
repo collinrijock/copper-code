@@ -23,7 +23,7 @@ const web = {
 };
 
 export function createT3Source({ look }) {
-  const on = { chat: [], ask: [], "ask-resolved": [], unsent: [], engine: [], elsewhere: [], arrived: [] };
+  const on = { chat: [], ask: [], "ask-resolved": [], unsent: [], engine: [], elsewhere: [], arrived: [], left: [] };
   const emit = (type, d) => on[type].forEach((fn) => fn(d));
   const held = []; let started = false, first = null, owned = true;
   const later = (type, d) => (started ? emit(type, d) : held.push([type, d]));
@@ -56,6 +56,7 @@ export function createT3Source({ look }) {
       const es = new EventSource("/api/events?window=" + WINDOW);
       const hear = (type, fn) => es.addEventListener(type, (e) => fn(JSON.parse(e.data)));
       hear("chat", ({ fresh, chat: id, ...c }) => { const f = facts(c); if (fresh || !look(id)) emit("arrived", { ...f, id }); emit("chat", { chat: id, ...f }); });
+      hear("left", (d) => emit("left", d));
       hear("ask", (d) => emit("ask", d));
       hear("ask-resolved", (d) => emit("ask-resolved", d));
       hear("engine", (d) => emit("engine", d));

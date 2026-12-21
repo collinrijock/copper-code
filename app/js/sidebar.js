@@ -11,6 +11,8 @@ import { favInner, folderIcon, iconHTML, kidsWord, label } from "./labels.js";
 import { inSplit } from "./main-view.js";
 import { askOK, asksIn, checkDrive, needsHTML, pendingOf, stopStale } from "./asks.js";
 import { renderDock } from "./ask-card.js";
+import { agoText } from "./clock.js";
+import { groupToday, unread } from "./sync.js";
 import { saveSoon } from "./persist.js";
 
 export function rowMachine(it) {
@@ -33,10 +35,11 @@ function rowHTML(it, level, nk) {
   else if (it.choosing) meta = `<span class="meta needs" aria-hidden="true">pick project</span>`;
   else if (nk && it.collapsed) meta = `<span class="meta" aria-hidden="true">${kidsWord(it)}</span>`;
   else if (rowMachine(it)) meta = `<span class="meta" aria-hidden="true">${esc(rowMachine(it))}</span>`;
+  else if (it.fixed && it.status === "idle") meta = `<span class="meta" aria-hidden="true">${esc(agoText(it.lastActive).replace(/ ago$|^just /, ""))}</span>`;
   const soon = settlesSoon(it) ? `<span class="soon" aria-hidden="true">settles soon</span>` : "";
   const bp = backable(it) ? `<span class="bp" data-backpin aria-hidden="true" title="Back to pinned page · ${KA}←">${use("i-back", 13)}</span>` : "";
   const exp = nk ? ` aria-expanded="${!it.collapsed}" aria-owns="g-${id}"` : "";
-  const cls = [anc ? "anc" : "", it.blank ? "blank" : "", it.status === "waiting" || it.choosing ? "wait" : "", bp ? "hasbp" : "", soon ? "hassoon" : "", it.parent ? "kid" : "", !cur && inSplit() && S.split.includes(id) ? "insplit" : ""].filter(Boolean).join(" ");
+  const cls = [anc ? "anc" : "", it.blank ? "blank" : "", it.status === "waiting" || it.choosing ? "wait" : "", unread(it) ? "news" : it.fixed && it.status === "idle" ? "read" : "", bp ? "hasbp" : "", soon ? "hassoon" : "", it.parent ? "kid" : "", !cur && inSplit() && S.split.includes(id) ? "insplit" : ""].filter(Boolean).join(" ");
   return `<div data-row data-nav data-kind="${domKind(it)}" data-id="${id}"${it.parent ? ` data-parent="${it.parent}"` : ""} role="treeitem" aria-level="${level}" tabindex="-1" aria-label="${esc(label(it))}" aria-keyshortcuts="Delete Shift+F10 ${AKS}+D Alt+${AKS}+ArrowUp Alt+${AKS}+ArrowDown Alt+${AKS}+ArrowRight Alt+${AKS}+ArrowLeft${bp ? " Alt+ArrowLeft" : ""}"${exp}${cur ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"'} class="${cls}">${iconHTML(it, nk)}<span class="tm"><span class="t">${esc(it.title)}</span>${meta}</span>${soon}<span class="ra">${bp}<span data-close aria-hidden="true" title="Close">${use("i-close", 14)}</span></span></div>`;
 }
 function unitHTML(it, level) {
@@ -53,6 +56,11 @@ function folderUnit(f, level) {
   let h = `<div class="folder" data-folder="${f.id}" data-nav role="treeitem" aria-level="${level}" aria-expanded="${f.open}" aria-owns="fg-${f.id}" tabindex="-1" aria-label="${esc(f.name)}, project folder, ${esc(where)}${def ? ", Space default" : ""}, ${plural(cnt, "item")}" aria-keyshortcuts="Shift+F10"><svg class="car" width="12" height="12" aria-hidden="true"><use href="#i-car"/></svg>${folderIcon(f)}${name}<span class="fb" aria-hidden="true">${esc(b ? b.machine : "No project")}</span><span class="n" aria-hidden="true">${cnt || ""}</span><span class="fi" data-folderinfo aria-hidden="true" title="Project settings">${use("i-more", 14)}</span></div>`;
   h += `<div class="fgroup" role="group" id="fg-${f.id}" aria-label="${esc(f.name)}"${f.open ? "" : " hidden"}>${kids.length ? kids.map((n) => nodeHTML(n, level + 1)).join("") : `<div class="fempty" aria-hidden="true">Drag tabs or chats here</div>`}</div>`;
   return `<div class="unit" role="none">${h}</div>`;
+}
+function todayHTML(today) {
+  const g = groupToday(today);
+  if (!g || (g.length === 1 && g[0][0] === "Recent")) return today.map((n) => nodeHTML(n, 1)).join("");
+  return g.map(([name, l]) => `<div class="tgrp${name === "Needs you" ? " need" : ""}" role="presentation">${name}</div>${l.map((n) => nodeHTML(n, 1)).join("")}`).join("");
 }
 const nodeHTML = (n, level) => (n.t === "f" ? folderUnit(n.o, level) : unitHTML(n.o, level));
 export function waitingIds(withFavs = false) {
@@ -91,12 +99,12 @@ function drawCol() {
   const pins = nodesIn(`p:${sp.id}:`), today = nodesIn(`t:${sp.id}`);
   const fr = LIVE(items[S.cur]) ? rootOf(items[S.cur]) : null, fk = fr && fr.section === "fav" ? kidsOf(fr.id) : [];
   favkidsEl.innerHTML = fk.length ? `<div class="zone favkids" data-under="favorites"><div class="divider"><span>Under favourite · ${esc(short(fr.title, 26))}</span></div><div class="tree" role="tree" aria-label="Under ${esc(fr.title)}, a favourite">${fk.map((k) => unitHTML(k, 1)).join("")}</div></div>` : "";
-  let h = `<div data-section="pinned" class="zone">${pins.length ? `<div class="tree" role="tree" aria-label="Pinned">${pins.map((n) => nodeHTML(n, 1)).join("")}</div>` : ""}<div class="secempty" aria-hidden="true">Drop here to pin</div></div>`;
+  let h = `<div data-section="pinned" class="zone">${pins.length ? `<div class="tree" role="tree" aria-label="Pinned">${groupToday([]) ? `<div class="tgrp" role="presentation">Pinned</div>` : ""}${pins.map((n) => nodeHTML(n, 1)).join("")}</div>` : ""}<div class="secempty" aria-hidden="true">Drop here to pin</div></div>`;
   if (!pins.length && !today.length) h += emptyHTML(sp) + `<div data-section="today" class="zone"></div>`;
   else {
     h += `<div class="divider"><span>Today</span><span class="dl" aria-hidden="true"></span>${today.length ? `<button class="clear" data-clear data-nav tabindex="-1" aria-label="Clear Today: settle everything in Today into the Library, including open chats" aria-describedby="tcap" title="Clear Today: settles everything here, including open chats. Undo available.">Clear</button>` : ""}</div>`;
     h += `<button class="newtab" data-newtab data-nav tabindex="-1" aria-keyshortcuts="${AKS}+T">${use("i-plus", 14)}<span>New Tab</span><kbd>${kb("T")}</kbd></button>`;
-    h += `<div data-section="today" class="zone">${today.length ? `<div class="tree" role="tree" aria-label="Today" aria-describedby="tcap">${today.map((n) => nodeHTML(n, 1)).join("")}</div>` : ""}<div class="secempty" aria-hidden="true">Drop here for Today</div></div>`;
+    h += `<div data-section="today" class="zone">${today.length ? `<div class="tree" role="tree" aria-label="Today" aria-describedby="tcap">${todayHTML(today)}</div>` : ""}<div class="secempty" aria-hidden="true">Drop here for Today</div></div>`;
   }
   const capEl = $("#tcap"); capEl.textContent = capText(); capEl.hidden = !pins.length && !today.length;
   tree.innerHTML = h;
