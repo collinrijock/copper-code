@@ -74,14 +74,14 @@ class Api {
     const { method } = req, at = `${method} ${pathname}`, e = this.engine;
     if (at === "GET /api/health") return json(res, 200, { ok: true, source: e ? "t3" : "demo" });
     if (!this.home) return json(res, 404, { ok: false, error: "Not found" });
-    if (at === "GET /api/connect") return json(res, 200, { url: this.conn?.url || findT3(), connected: !!e });
+    if (at === "GET /api/connect") return json(res, 200, { url: this.conn?.url || this.home.read("config.json")?.t3 || findT3(), connected: !!e });
     if (at === "POST /api/connect") {
       const { url } = await body(req), { url: go, pending } = await beginSignIn(serverUrl(String(url || "")), `http://${req.headers.host}/api/connect/callback`);
       this.pending = pending; return json(res, 200, { go });
     }
     if (at === "GET /api/connect/callback") {
       const p = this.pending; this.pending = null;
-      try { const conn = await finishSignIn(p, query); if (this.conn) signOut(this.conn); this.conn = conn; this.home.write("connection.json", conn); this.connect(); res.writeHead(303, { ...SAFE, Location: "/" }); return res.end(); }
+      try { const conn = await finishSignIn(p, query); if (this.conn) signOut(this.conn); this.conn = conn; this.home.write("connection.json", conn); this.home.write("config.json", { ...this.home.read("config.json"), t3: conn.url }); // offered again after a sign-out this.connect(); res.writeHead(303, { ...SAFE, Location: "/" }); return res.end(); }
       catch (err) { res.writeHead(303, { ...SAFE, Location: "/?connect=" + encodeURIComponent(err.says || "The sign-in didn't work. Try again.") }); return res.end(); }
     }
     if (at === "POST /api/disconnect") { await body(req); if (this.conn) await signOut(this.conn); this.home.drop("connection.json"); e?.rest(); this.conn = this.engine = null; return json(res, 200, { ok: true }); }

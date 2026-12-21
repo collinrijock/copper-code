@@ -82,6 +82,7 @@ await Promise.all([
     await q.close(); await p.locator("[data-here]").click(); await wait(600); t3.down = true; ok("T3 going away is said", await until(async () => /isn't answering/.test(await p.locator("#awaybar").innerText()), 9000));
     const kept = fs.readFileSync(file, "utf8"); await p.reload(); ok("a start without T3 says so", await until(async () => /T3 Code isn't answering/.test(await p.innerText("#main")))); await wait(400); ok("and leaves your layout alone", fs.readFileSync(file, "utf8") === kept);
     t3.down = false; ok("it comes back by itself", await until(async () => (await store("s.items.pg?.parent")) === id, 9000)); t3.tokens.clear(); ok("a sign-in that ended offers to connect again", await until(() => p.locator("[data-signin]").isVisible(), 9000));
+    await p.locator("[data-signin]").click(); ok("with the address already filled in", await until(async () => (await p.locator("#t3url").inputValue()) === t3.url));
   }, (T) => chat(T, "Delta")),
 
   step("pages", async ({ t3, p, row, store }) => {
@@ -119,4 +120,4 @@ await Promise.all([
   })(),
 ]);
 await browser.close();
-finish("t3", res.filter(Boolean).length, res.length, 57);
+finish("t3", res.filter(Boolean).length, res.length, 58);
