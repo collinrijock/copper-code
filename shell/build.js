@@ -8,6 +8,9 @@ import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), MAC = process.platform === "darwin", at = (...p) => path.join(root, ...p);
 const run = (c, ...a) => execFileSync(c, a, { stdio: ["ignore", "ignore", "inherit"] });
+/* an app that can't start is never built: every file must parse, and the helper must answer */
+for (const d of ["server", "shell", "app/js", "app/js/source"]) for (const f of fs.readdirSync(at(d))) if (/\.(js|cjs)$/.test(f)) run(process.execPath, "--check", at(d, f));
+{ const { server, url } = await (await import("../server/index.js")).start({ port: 0, home: fs.mkdtempSync(path.join(os.tmpdir(), "cc-try-")) }); const r = await fetch(url + "/api/health"); if (!r.ok) throw new Error("The helper doesn't answer."); server.close(); server.closeAllConnections(); }
 let icon;
 if (MAC) {
   const set = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "cc-")), "icon.iconset"); fs.mkdirSync(set); icon = path.join(path.dirname(set), "icon.icns");

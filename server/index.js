@@ -81,7 +81,7 @@ class Api {
     }
     if (at === "GET /api/connect/callback") {
       const p = this.pending; this.pending = null;
-      try { const conn = await finishSignIn(p, query); if (this.conn) signOut(this.conn); this.conn = conn; this.home.write("connection.json", conn); this.home.write("config.json", { ...this.home.read("config.json"), t3: conn.url }); // offered again after a sign-out this.connect(); res.writeHead(303, { ...SAFE, Location: "/" }); return res.end(); }
+      try { const conn = await finishSignIn(p, query); if (this.conn) signOut(this.conn); this.conn = conn; this.home.write("connection.json", conn); this.home.write("config.json", { ...this.home.read("config.json"), t3: conn.url }); this.connect(); res.writeHead(303, { ...SAFE, Location: "/" }); return res.end(); }
       catch (err) { res.writeHead(303, { ...SAFE, Location: "/?connect=" + encodeURIComponent(err.says || "The sign-in didn't work. Try again.") }); return res.end(); }
     }
     if (at === "POST /api/disconnect") { await body(req); if (this.conn) await signOut(this.conn); this.home.drop("connection.json"); e?.rest(); this.conn = this.engine = null; return json(res, 200, { ok: true }); }
