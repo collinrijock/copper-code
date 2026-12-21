@@ -73,13 +73,16 @@ html[data-theme="dark"] [data-pin]:hover { background: rgba(255, 255, 255, .1); 
 html[data-theme="dark"] [data-row][aria-current="page"], html[data-theme="dark"] [data-pin][aria-current="page"] { box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .06), 0 1px 2px rgba(0, 0, 0, .3); }
 [data-row].anc .t { font-weight: 600; }
 [data-row].wait .t { font-weight: 560; }
-[data-row] .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the name comes first: words such as "needs you" show only when the whole name fits beside them (they wrap out of sight otherwise). The mark on the icon always shows */
+[data-row] .tm { flex: 1; min-width: 0; height: 20px; line-height: 20px; overflow: hidden; display: flex; flex-wrap: wrap; column-gap: 8px; }
+[data-row] .t { flex: 1 1 auto; max-width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 [data-row].blank .t { color: var(--col-mut); }
 .ic { width: 16px; height: 16px; flex: none; position: relative; display: grid; place-items: center; }
 .st { position: absolute; right: -3px; bottom: -3px; width: 8px; height: 8px; border-radius: 50%; --hole: var(--col-bg); box-shadow: 0 0 0 1.5px var(--hole); }
 [aria-current="page"] .st { --hole: var(--pill); }
 /* working = filled dot, waiting = hollow ring (shape differs, not only colour) */
 .st.working, .pdot.working, .sdot.working { background: var(--work); }
+.st.failed, .pdot.failed { background: var(--bad); }
 .st.waiting { width: 9px; height: 9px; right: -3.5px; bottom: -3.5px; background: var(--hole); box-shadow: inset 0 0 0 2.2px var(--wait), 0 0 0 1.5px var(--hole); }
 .pdot.waiting, .sdot.waiting { background: transparent; box-shadow: inset 0 0 0 1.75px var(--wait); }
 .sdot.waiting { width: 8px; height: 8px; }
@@ -87,9 +90,8 @@ html[data-theme="dark"] [data-row][aria-current="page"], html[data-theme="dark"]
 .meta.needs { color: var(--wait-ink); font-weight: 600; }
 [data-close] { position: absolute; right: 4px; top: 50%; margin-top: -11px; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: var(--col-mut); opacity: 0; pointer-events: none; }
 [data-row]:hover [data-close], [data-row]:focus-visible [data-close] { opacity: 1; pointer-events: auto; }
-[data-row]:hover .meta, [data-row]:focus-visible .meta { margin-right: 20px; }
+[data-row]:hover .tm, [data-row]:focus-visible .tm { padding-right: 18px; }
 [data-close]:hover { background: color-mix(in srgb, var(--col-ink) 9%, transparent); color: var(--col-ink); }
-[data-row]:not(:has(.meta)):hover .t, [data-row]:not(:has(.meta)):focus-visible .t { padding-right: 18px; }
 
 .fav { width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center; font-size: 9.5px; font-weight: 700; color: #fff; flex: none; line-height: 1; }
 html[data-theme="dark"] .fav { box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }

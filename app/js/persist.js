@@ -2,22 +2,33 @@
 import { clockOff, setClockOff } from "./clock.js";
 import { asks, folders, items, N, S, SPACES } from "./store.js";
 import { A, deliver } from "./asks.js";
+import { toast } from "./toast.js";
 import { source } from "./source/index.js";
 
 /* A reload keeps the session: tabs, chats, folders, Spaces, every ask with its state and draft, the steps you opened, where you were and the clock.
-   It lives in this window only (sessionStorage), so a new window starts from the seed; "Reset the prototype" in ⌘K starts over */
+   With an engine, the source keeps the layout (`source.keep`: the helper writes it to disk), so every window and restart has it. The demo has no such place: it lives in this window (sessionStorage), and a new window starts from the sample */
 export const SKEY = "copper-code:" + location.pathname;
 const SVER = 4;
-let saving = true;
+const windowKeep = {
+  load: () => { try { return JSON.parse(sessionStorage.getItem(SKEY) || "null"); } catch (e) { return null; } },
+  save: (d) => sessionStorage.setItem(SKEY, JSON.stringify(d)),
+  clear: () => sessionStorage.removeItem(SKEY),
+};
+const keep = () => source.keep || windowKeep;
+let saving = false, lost = false;
+/* nothing is saved until the screen has its layout: a start that failed must never write an empty one over yours */
+export function startSaving() { saving = true; }
+/* a save that fails is said once, not swallowed */
+function saveFailed(e) { if (!lost) toast(e?.says || "Your layout couldn't be saved. Changes are lost when this window closes.", null, { ms: 10000 }); lost = true; }
 export function saveState() {
   if (!saving) return;
   clearTimeout(saveSoon.t);
-  try { sessionStorage.setItem(SKEY, JSON.stringify({ v: SVER, items, folders, SPACES, asks, n: [N.ord, N.ops, N.ask], clockOff, ak: { open: A.open, last: A.last }, S: Object.assign({}, S, { undo: null, undoAsk: null, adding: null, renaming: null, colOpen: false, after: S.after === Infinity ? "never" : S.after }) })); } catch (e) {}
+  const d = { v: SVER, items: source.trim ? source.trim(items) : items, folders, SPACES, asks, n: [N.ord, N.ops, N.ask], clockOff, ak: { open: A.open, last: A.last }, S: Object.assign({}, S, { undo: null, undoAsk: null, adding: null, renaming: null, colOpen: false, after: S.after === Infinity ? "never" : S.after }) };
+  try { Promise.resolve(keep().save(d)).then(() => (lost = false), saveFailed); } catch (e) { saveFailed(e); }
 }
 export function saveSoon() { clearTimeout(saveSoon.t); saveSoon.t = setTimeout(saveState, 250); }
-export function loadState() {
-  let d = null;
-  try { d = JSON.parse(sessionStorage.getItem(SKEY) || "null"); } catch (e) {}
+export async function loadState() {
+  const d = await keep().load();
   if (!d || d.v !== SVER || !d.items || !d.S) return null;
   for (const o of [items, folders, asks]) for (const k in o) delete o[k];
   Object.assign(items, d.items); Object.assign(folders, d.folders); Object.assign(asks, d.asks);
@@ -32,5 +43,5 @@ export function loadState() {
   }
   return { ask: d.ak?.open || null };
 }
-export function resetState() { saving = false; clearTimeout(saveSoon.t); try { sessionStorage.removeItem(SKEY); } catch (e) {} source.reset?.(); location.reload(); }
+export function resetState() { saving = false; clearTimeout(saveSoon.t); try { keep().clear(); } catch (e) {} source.reset?.(); location.reload(); }
 export const sentOnLoad = [];

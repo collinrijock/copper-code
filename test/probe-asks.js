@@ -1,3 +1,4 @@
+// December audit (A): while the hand-back bar is on screen it is the one place to hand a tab back, so the ask's block beside it is one line. Adjusted: X3 Y6 Z1 Z6 Z9 FV10 drive from the bar, the card, or a window too narrow for the bar, where the block still has everything.
 // final-v3 probe (final polish after the council passed V3C5): everything in the V3C5 probe, plus the FV steps (one or more checks per final item 1–13).
 // Adjusted: Z7 (at 390px the arrival chip is the small one when its block is in view, item 9; the big chip's room is checked at 760px), Z9 (a hand-back note with no ask is held until the Undo window closes, item 6),
 // YN dark (the first answer is a solid primary again, item 8). Nothing removed.
@@ -14,7 +15,7 @@
 // Countdown, Undo-window and arrival-chip waits move the prototype's clock (T) instead of sleeping; waits on real timers (agent replies, demo voice, ordinary toasts) still sleep (W).
 // V3C2 probe (round 2): everything in the V3C probe, plus one or more checks per round-2 item (R1–R13) and a wider fuzz.
 // V3C probe: asks (chip, card, push-to-talk, hand-back), folded steps, carry-over bugs from V2C6, and a 5-seed fuzz.
-import { appUrl, outDir, launch, finish } from "./lib.js";
+import { appUrl, outDir, launch, finish, mine as myPart } from "./lib.js";
 const MODE = process.env.AUTOSEND === "never" ? "never" : "3s", AUTO = MODE === "3s"; // the Settings value every session starts with, unless a step asks for one
 const URL = await appUrl();
 const OUT = outDir(`probe-asks-${MODE}`);
@@ -36,7 +37,7 @@ async function open(o = {}) {
   await page.goto(URL); await page.waitForTimeout(300);
   return { ctx, page };
 }
-const step = async (id, fn) => { if (ONLY && !ONLY.test(id)) return; try { await fn(); } catch (e) { ok(id, false, "threw " + e.message.split("\n")[0] + (process.env.STACK ? " @ " + (e.stack.match(/probe-asks.js:\d+/g) || []).join() : "")); } };
+const step = async (id, fn) => { if ((ONLY && !ONLY.test(id)) || (id !== "FUZZ" && !myPart())) return; try { await fn(); } catch (e) { ok(id, false, "threw " + e.message.split("\n")[0] + (process.env.STACK ? " @ " + (e.stack.match(/probe-asks.js:\d+/g) || []).join() : "")); } };
 const W = (p, ms = 200) => p.waitForTimeout(ms);
 const T = async (p, ms) => { await p.evaluate((ms) => { window.__clock.advance(ms); }, ms); await p.waitForTimeout(60); }; // move the prototype's clock: countdown, Undo window, arrival chip
 const setAuto = (p, on) => p.evaluate((on) => { S.autoSend = on ? 3 : 0; localStorage.setItem("cc-autosend", S.autoSend); hintPaint(); }, on);
@@ -1636,7 +1637,8 @@ await step("X3 Back to the tab", async () => {
   ok("X3 while you already drive the tab the transcript's first button reads Back to the tab, with Hand back to Claude second", b1.join("|") === "Back to the tab|Hand back to Claude", b1.join("|"));
   ok("X3 (adjusted in round 5) the card says the same while you drive: Back to the tab; its reply holds your hand-back note and the line says ⏎ hands back; a 1 typed there is note text, not a pick", card.btn === "Back to the tab" && /You're driving it/.test(card.note) && cs0.v === "almost there" && cs0.hint === "Hold Alt+Space to talk · ⏎ hands back" && cs1.v === "almost there1" && cs1.hint === cs0.hint && hl === 0, JSON.stringify([card, cs0, cs1, hl]));
   ok("X-nit (adjusted in round 4) a browser ask's badge reads Waits for ⏎ in the transcript and in the card when auto-send is on, and is absent when it is off", badge0 === (AUTO ? "Waits for ⏎" : undefined) && card.badge === badge0, badge0 + " | " + card.badge);
-  await p.locator(`#convo [data-askp="${a}"] [data-askin]`).first().click(); await W(p, 300);
+  ok("X3 (audit A) with the bar on screen the block beside it is one line that points at the bar, with no buttons or reply of its own", await p.locator(`#convo [data-askp="${a}"] .m-drv`).isVisible() && !(await p.locator(`#convo [data-askp="${a}"] :is([data-askin], .ak-rp)`).evaluateAll((l) => l.some((e) => e.getClientRects().length))));
+  await openCard(p, a); await p.locator("[data-ask-takeover]").click(); await W(p, 300);
   const back = await p.evaluate(() => ({ cur: S.cur, hb: !!document.querySelector("[data-handback]"), note: document.querySelector("[data-hb-note]")?.value, toast: !!document.querySelector(".toast"), foc: document.activeElement?.hasAttribute("data-hb-note") }));
   ok("X3 (adjusted in round 4) Back to the tab, with the tab already beside the chat, puts focus in its hand-back bar with the note, stays where you are, and announces no new takeover", back.cur === "t1" && back.hb && back.foc && back.note === "almost there" && !back.toast, JSON.stringify(back));
   const c = await raise(p, { chat: "t2", kind: "question", confirm: true, text: "Deploy to production now?", options: ["Deploy now", "Not yet"] }); await W(p, 200); await openCard(p, c);
@@ -2057,7 +2059,8 @@ const INV = () => {
   for (const b of document.querySelectorAll("#convo [data-askp]")) { // (y5) a block is a full place to answer, unless the card has that ask
     const a = asks[b.dataset.askp], rp = b.querySelector(".ak-rp"), on = (e) => !!e && e.getClientRects().length > 0;
     if (!a || !rp || !b.querySelector(".ak-mic") || !b.querySelector(".ak-send") || !b.querySelector(".ak-hint")) { bad.push(`(y5) block ${b.dataset.askp} is missing a part`); continue; }
-    if (on(b) && on(rp) === (A.open === a.id)) bad.push(`(y5) block ${a.id}: its reply is ${on(rp) ? "editable while its card is open" : "hidden with no card open"}`);
+    const bar = [...document.querySelectorAll("#main .hb")].some(on) && S.drive?.ask === a.id; // (audit A) the bar on screen is the place
+    if (on(b) && on(rp) === (A.open === a.id || bar)) bad.push(`(y5) block ${a.id}: its reply is ${on(rp) ? "editable while its card is open" : "hidden with no card open"}`);
     const acts = [...b.querySelectorAll("[data-askin]")].map((x) => x.dataset.do).join(), want = a.kind === "browser" ? (S.drive?.ask === a.id ? "takeover,handback" : "takeover,skip") : a.options.map(() => "opt").join();
     if (acts !== want) bad.push(`(y5) block ${a.id} offers [${acts}], should offer [${want}]`);
   }
@@ -2155,16 +2158,16 @@ await step("Z1 an ask's block is a place to answer it", async () => {
     // the browser ask, from its block
     await bbtn(p, a3, "takeover").click(); await W(p, 350);
     const dr = await p.evaluate(() => ({ ask: S.drive?.ask, cur: S.cur, hb: !!document.querySelector("#main .hb") })), db = await bst(p, a3);
-    ok(`Z1 ${scheme}: Take over from the block brings the tab to the front with you driving; beside it, the block now offers Back to the tab and Hand back to Claude`, dr.ask === a3 && dr.cur === "p1" && dr.hb && db && db.opts.join("|") === "Back to the tab|Hand back to Claude", JSON.stringify([dr, db?.opts]));
-    await p.locator("[data-hb-note]").click(); await p.keyboard.type("code entered"); await bbtn(p, a3, "handback").click(); await W(p, 300);
+    ok(`Z1 ${scheme}: Take over from the block brings the tab to the front with you driving; (audit A) beside its bar the block is one line`, dr.ask === a3 && dr.cur === "p1" && dr.hb && db && !db.opts.length, JSON.stringify([dr, db?.opts]));
+    await p.locator("[data-hb-note]").click(); await p.keyboard.type("code entered"); await p.locator(".hb [data-handback]").click(); await W(p, 300);
     const [hs] = await askSt(p, [a3]);
     await p.locator(".toast #undo").click(); await W(p, 300);
     const hu = await p.evaluate((id) => ({ st: asks[id].state, drive: S.drive?.ask, note: document.querySelector("[data-hb-note]")?.value }), a3);
-    ok(`Z1 ${scheme}: Hand back from the block hands back with the note; Undo puts you back in the tab, driving, note intact`, hs.st === "handed" && hs.ans === "Handed back: code entered" && hu.st === "pending" && hu.drive === a3 && hu.note === "code entered", JSON.stringify([hs, hu]));
+    ok(`Z1 ${scheme}: Hand back from the bar hands back with the note; Undo puts you back in the tab, driving, note intact`, hs.st === "handed" && hs.ans === "Handed back: code entered" && hu.st === "pending" && hu.drive === a3 && hu.note === "code entered", JSON.stringify([hs, hu]));
     await p.locator('[data-row][data-id="t1"]').click(); await W(p, 250);
-    await brp(p, a3).click(); await p.keyboard.press(`${M}+a`); await p.keyboard.type("2"); await W(p, 100);
+    await p.locator("[data-hb-note]").click(); await p.keyboard.press(`${M}+a`); await p.keyboard.type("2"); await W(p, 100);
     const d2 = await bst(p, a3), bar2 = await hbNote(p); await p.keyboard.press("Backspace");
-    ok(`Z1 ${scheme}: (adjusted in round 5) while you drive, the block's reply is the hand-back note: a lone 2 there is note text (the bar shows it), nothing is highlighted, and the line says ⏎ hands back`, d2.v === "2" && bar2 === "2" && !d2.hl.length && d2.hint === "Hold Alt+Space to talk · ⏎ hands back", JSON.stringify([d2.v, bar2, d2.hl, d2.hint]));
+    ok(`Z1 ${scheme}: (adjusted in round 5) while you drive, the block's reply is the hand-back note: a lone 2 is note text in both and nothing is highlighted`, d2.v === "2" && bar2 === "2" && !d2.hl.length, JSON.stringify([d2.v, bar2, d2.hl, d2.hint]));
     await p.locator("#main [data-handback]").click(); await W(p, 200); await T(p, 5300);
     const a6 = await raise(p, { chat: "t1", kind: "browser", tab: "p1", text: "The upload form wants a file I can't reach." }); await W(p, 250);
     await brp(p, a6).click(); await p.keyboard.type("maybe later"); await bbtn(p, a6, "skip").click(); await W(p, 250);
@@ -2356,7 +2359,7 @@ await step("Z6 only Hand back, Skip, Undo or closing ends your control of a tab"
   const s = await p.evaluate((id) => ({ drive: S.drive?.ask, tab: S.drive?.tab, st: asks[id].state, note: asks[id].draft, bar: document.querySelector("#main [data-hb-note]")?.value ?? null, row: document.querySelector('#col [data-row][data-id="p1"] .meta.needs')?.textContent, toast: !!document.querySelector(".toast #undo"), status: items.t1.status }), br), ms = await youMsgs(p, "t1");
   ok("Z6 R4-b: take over, type a hand-back note, go to the chat and send a composer message, wait 6 s: you are still driving, the note is intact, the ask is still pending and the message is a plain one", s.drive === br && s.tab === "p1" && s.st === "pending" && s.note === "NOTE-XYZ typed" && s.bar === "NOTE-XYZ typed" && s.row === "you're driving" && s.status === "waiting" && ms.includes("plain:use the work account") && !ms.some((m) => m.startsWith(br + ":")), JSON.stringify([s, ms.slice(-2)]));
   const b = await bst(p, br);
-  ok("Z6 the chat still shows the ask's block, with Back to the tab and Hand back", !!b && b.opts.join("|") === "Back to the tab|Hand back to Claude" && (await plainLine(p)) === "Plain message · the ask above stays open", JSON.stringify(b?.opts));
+  ok("Z6 (audit A) the chat still shows the ask's block, as one line that points at the bar", !!b && !b.opts.length && (await p.locator(`#convo [data-askp="${br}"] .m-drv`).isVisible()) && (await plainLine(p)) === "Plain message · the ask above stays open", JSON.stringify(b?.opts));
   await p.reload(); await W(p, 400);
   const r = await p.evaluate((id) => ({ drive: S.drive?.ask, note: document.querySelector("#main [data-hb-note]")?.value ?? asks[id].draft }), br);
   ok("Z6 and a reload keeps the drive and the note", r.drive === br && r.note === "NOTE-XYZ typed", JSON.stringify(r));
@@ -2441,7 +2444,7 @@ await step("Z9 a browser ask has one text: its card reply, its block reply and t
     // take over with that draft: it is the note
     await bbtn(p, a, "takeover").click(); await W(p, 350); await p.evaluate(() => dropToast());
     const v3 = await views(p, a), b1 = await bst(p, a);
-    ok(`Z9 ${scheme}: taking over with a reply already typed shows it as the hand-back note; the block beside the tab shows the same words, now as the note (“Add a note for Claude”, ⏎ hands back)`, v3.drive && same(v3, "use the work account", ["note", "block"]) && b1.hint === "⏎ hands back" && (await brp(p, a).getAttribute("placeholder")) === "Add a note for Claude" && /^Note for Claude, optional/.test(b1.label), JSON.stringify([v3, b1.hint, b1.label]));
+    ok(`Z9 ${scheme}: taking over with a reply already typed shows it as the hand-back note; the block, one line beside the bar, holds the same words as the note`, v3.drive && same(v3, "use the work account", ["note", "block"]) && !v3.blockOn && (await brp(p, a).getAttribute("placeholder")) === "Add a note for Claude" && /^Note for Claude, optional/.test(b1.label), JSON.stringify([v3, b1.hint, b1.label]));
     await p.locator("[data-hb-note]").click(); await p.keyboard.press(`${M}+End`); await p.keyboard.type(", 2FA done"); await W(p, 80);
     const v4 = await views(p, a);
     for (let i = 0; i < 8 && (await p.evaluate(() => A.open)) !== a; i++) { await p.keyboard.press(`${M}+j`); await W(p, 150); }
@@ -2466,6 +2469,7 @@ await step("Z9 a browser ask has one text: its card reply, its block reply and t
     ok(`Z9 ${scheme}: Undo puts you back in the tab, driving, with the text in the note and focus there`, v8.st === "pending" && v8.drive && same(v8, "use the work account, 2FA done!", ["note"]) && (await focusIn(p)) === "note" && (await p.evaluate(() => S.cur)) === "p1", JSON.stringify(v8));
     // Enter in the block is Hand back too; after the window nothing typed is gone
     await p.locator('[data-row][data-id="t1"]').click(); await W(p, 250);
+    await p.setViewportSize({ width: 390, height: 844 }); await W(p, 250); // no room for the bar: the block has its reply again
     await brp(p, a).focus(); await p.keyboard.press("Enter"); await W(p, 250); await T(p, 7000); await W(p, 300);
     const fin = await p.evaluate((a) => ({ st: asks[a].state, fin: asks[a].final, ans: asks[a].answer, page: document.body.innerText.includes("use the work account, 2FA done!"), saved: (sessionStorage.getItem(SKEY) || "").includes("use the work account, 2FA done!"), drive: !!S.drive }), a);
     ok(`Z9 ${scheme}: Enter in the block while you drive hands back the same way, and after the Undo window everything typed is still in the chat and in the saved session`, fin.st === "handed" && fin.fin && fin.ans === "Handed back: use the work account, 2FA done!" && fin.page && fin.saved && !fin.drive, JSON.stringify(fin));
@@ -2496,9 +2500,10 @@ await step("Z9 a browser ask has one text: its card reply, its block reply and t
     // one history for the one text
     await p.locator('[data-row][data-id="t1"]').click(); await W(p, 250); await cmp(p).click(); await p.keyboard.type("composer words"); await W(p, 700);
     await p.locator("[data-hb-note]").click(); await p.keyboard.press(`${M}+End`); await p.keyboard.type(" twice"); await W(p, 100);
+    await p.setViewportSize({ width: 390, height: 844 }); await W(p, 250);
     await brp(p, b).focus(); await p.keyboard.press(`${M}+z`); await W(p, 100);
     const z1 = await views(p, b), f1 = await focusIn(p); await p.keyboard.press(`${M}+Shift+z`); await W(p, 100);
-    const z2 = await views(p, b); await p.locator("[data-hb-note]").focus(); await p.keyboard.press(`${M}+z`); await p.keyboard.press(`${M}+z`); await W(p, 100);
+    const z2 = await views(p, b); await p.setViewportSize({ width: 1440, height: 900 }); await W(p, 250); await p.locator("[data-hb-note]").focus(); await p.keyboard.press(`${M}+z`); await p.keyboard.press(`${M}+z`); await W(p, 100);
     const z3 = await views(p, b), f3 = await focusIn(p);
     ok("Z9 Ctrl+Z in any view steps the one text back and every view follows: typed in the note, undone from the block, redone, then undone twice from the note; focus stays where you pressed it and the composer is untouched", same(z1, "captcha solved", ["note", "block"]) && f1 === "block:" + b && same(z2, "captcha solved twice", ["note", "block"]) && same(z3, "", ["note", "block"]) && f3 === "note" && (await cmpV(p)) === "composer words", JSON.stringify([z1, z2, z3, f1, f3]));
     // dictation
@@ -2655,7 +2660,7 @@ await step("Y6 Back to the tab when the tab is beside the chat", async () => {
   await takeOver(p, a); await p.locator("[data-hb-note]").click(); await p.keyboard.type("almost there");
   await p.locator('[data-row][data-id="t1"]').click(); await W(p, 300); await p.evaluate(() => { dropToast(); A.feat = null; renderDock(); });
   const b = await p.evaluate(() => ({ cur: S.cur, hist: S.hist.length, beside: !!document.querySelector('#main [data-tab="p1"] > .hb')?.offsetParent, btn: document.querySelector("#convo [data-askin]").innerText }));
-  await p.locator("#convo [data-askin]").first().click(); await W(p, 200);
+  await openCard(p, a); await p.locator("[data-ask-takeover]").click(); await W(p, 200);
   const r = await p.evaluate(() => ({ cur: S.cur, hist: S.hist.length, foc: document.activeElement?.hasAttribute("data-hb-note"), note: document.querySelector("[data-hb-note]")?.value, nudge: document.querySelector(".hb").classList.contains("nudge"), toast: !!document.querySelector(".toast"), row: document.querySelector('[data-row][aria-current="page"]')?.dataset.id }));
   ok("Y6 the driven tab is already beside the chat: Back to the tab moves focus into that pane's hand-back bar (which flashes once), with the note; the chat stays the current row and nothing is added to Back history", b.cur === "t1" && b.beside && b.btn === "Back to the tab" && r.cur === "t1" && r.hist === b.hist && r.foc && r.note === "almost there" && r.nudge && !r.toast && r.row === "t1", JSON.stringify([b, r]));
   // from the card too
@@ -3127,8 +3132,8 @@ await step("FV10 the send button's name while you drive", async () => {
   await brp(p, a).click(); await p.keyboard.type("try the backup code"); await W(p, 100);
   const l0 = await lab(B);
   await bbtn(p, a, "takeover").click(); await W(p, 300); await p.evaluate(() => dropToast());
-  await brp(p, a).click(); await p.keyboard.press(`${M}+End`); await p.keyboard.type(" first"); await W(p, 100);
-  const l1 = await lab(B);
+  await p.locator("[data-hb-note]").click(); await p.keyboard.press(`${M}+End`); await p.keyboard.type(" first"); await W(p, 100);
+  const l1 = await p.locator(B).getAttribute("aria-label");
   await p.evaluate((id) => cardOpen(id), a); await W(p, 200); await p.keyboard.type("!"); await W(p, 100);
   const l2 = await lab("[data-ask-send]");
   await p.locator("[data-ask-send]").click(); await W(p, 300);
@@ -3224,6 +3229,7 @@ await step("FUZZ", async () => {
     "openChat", "openChat", "openChat", "blockAnswer", "blockAnswer", "blockAnswer", "blockAnswer", "zField", "zField", "zField", "driveComposer", "driveComposer", "driveComposer", "composerAsk", "composerAsk", "composerAsk"]; // round 5
   const STEPS = +process.env.FUZZ_STEPS || 70, counts = {};
   for (const seed of (process.env.FUZZ_SEEDS ? process.env.FUZZ_SEEDS.split(",").map(Number) : [7, 19, 31, 43, 57])) {
+    if (!myPart()) continue;
     const { ctx, page: p } = await open(); const rnd = mulberry(seed), pick = (a) => a[Math.floor(rnd() * a.length)];
     const e0 = allErrors.length, fails = [], log = [];
     // everything the fuzz itself types, says or could pick; a sent reply must be made of these and nothing else
@@ -3590,4 +3596,4 @@ const pass = res.filter((r) => r.pass).length;
 for (const r of res) if (!r.pass) console.log("FAIL", r.id, "::", r.note);
 if (process.env.VERBOSE) for (const r of res) if (r.pass) console.log("ok  ", r.id, r.note ? ":: " + r.note.slice(0, 120) : "");
 for (const r of res) if (/^CB/.test(r.id)) console.log(r.pass ? "PASS" : "FAIL", r.id);
-finish(`probe-asks [auto-send ${MODE}]`, pass, res.length, 544);
+finish(`probe-asks [auto-send ${MODE}]`, pass, res.length, 545);

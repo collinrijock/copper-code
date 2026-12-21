@@ -1,5 +1,6 @@
 // The composer, and the project chooser a chat started in Today shows on its first send.
 import { $, $$, cap, esc, use } from "./util.js";
+import { AG } from "./catalog.js";
 import { announce, main } from "./dom.js";
 import { asks, folders, items, S, space } from "./store.js";
 import { touch } from "./tree.js";
@@ -24,7 +25,7 @@ export function chooserHTML(t) {
   const opts = projChoices(), sel = t.choosing.sel, sn = opts.find((o) => o.id === sel)?.name || "No project";
   return `<div class="chooser" data-chooser role="group" aria-labelledby="chq">
     <div class="chq" id="chq">Which project should this chat run in?<span>It started in Today, so it has no repo yet. You can change this later by dragging it into a folder.</span></div>
-    <div class="chopts" role="radiogroup" aria-labelledby="chq">${opts.map((o) => `<button class="chp" role="radio" data-chp="${o.id}" aria-checked="${o.id === sel}" tabindex="${o.id === sel ? 0 : -1}">${o.color ? `<span class="fic" style="color:${o.color}">${use("i-folder", 15)}</span>` : `<span class="fic">${use("i-globe", 15)}</span>`}<span class="cn">${esc(o.name)}</span>${o.def ? `<span class="def">Space default</span>` : ""}<span class="m">${esc(o.sub)}</span></button>`).join("")}</div>
+    <div class="chopts" role="radiogroup" aria-labelledby="chq">${opts.map((o) => `<button class="chp" role="radio" data-chp="${o.id}" aria-checked="${o.id === sel}" tabindex="${o.id === sel ? 0 : -1}">${o.color ? `<span class="fic" style="color:${esc(o.color)}">${use("i-folder", 15)}</span>` : `<span class="fic">${use("i-globe", 15)}</span>`}<span class="cn">${esc(o.name)}</span>${o.def ? `<span class="def">Space default</span>` : ""}<span class="m">${esc(o.sub)}</span></button>`).join("")}</div>
     <div class="chacts"><button class="btn" data-chgo>${sel === "none" ? "Run without a project" : `Run in ${esc(sn)}`}</button><span class="hint">↑↓ choose · ⏎ run</span></div></div>`;
 }
 export function sizeComposer(ta) { const h = ta.style.height; ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 160) + "px"; if (h !== ta.style.height) { placeDock(); placeToast(); } }
@@ -54,6 +55,12 @@ export const send = tap("send", function (t, text) {
   appendMsg(t, t.msgs[t.msgs.length - 1]); refreshStatus(t);
   source.send(t.id, text);
 });
+/* Stop: the agent's turn ends where it is. What it did so far stays, and the next message starts a new turn */
+export function stopChat() {
+  const t = threadOfCur(); if (!t || t.status !== "working") return;
+  source.stop(t.id); announce(`Stopping ${AG[t.agent].short}`);
+  $("[data-composer]", main)?.focus({ preventScroll: true });
+}
 export function setChoice(t, id) {
   t.choosing.sel = id;
   const box = $("[data-chooser]", main); if (!box) return;

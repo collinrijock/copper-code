@@ -12,25 +12,46 @@ export function keyOfItem(it) {
   if (it.section === "pinned") return `p:${it.space}:${it.folder || ""}`;
   return "x:" + it.section;
 }
+/* only the first ":" of a key (and, in Pinned, the one after the Space) is ours: an engine's own ids may hold more */
+function keyParts(key) {
+  const s = String(key || ""), i = s.indexOf(":"), k = i < 0 ? s : s.slice(0, i), rest = i < 0 ? undefined : s.slice(i + 1);
+  if (k !== "p" || rest === undefined) return [k, rest];
+  const j = rest.indexOf(":"); return j < 0 ? [k, rest] : [k, rest.slice(0, j), rest.slice(j + 1)];
+}
 export const keyOfFolder = (f) => `p:${f.space}:${f.parent || ""}`;
 export const nodeI = (o) => ({ t: "i", o }), nodeF = (o) => ({ t: "f", o });
 export const keyOfNode = (n) => (n.t === "f" ? keyOfFolder(n.o) : keyOfItem(n.o));
 export function keyInfo(key) {
-  const [k, a, b] = String(key).split(":");
+  const [k, a, b] = keyParts(key);
   if (k === "i") { const p = items[a]; return p ? { parent: a, section: p.section, space: p.space, folder: null } : null; }
   if (k === "fav") return { parent: null, section: "fav", space: null, folder: null };
   if (k === "t") return spIdx(a) >= 0 ? { parent: null, section: "today", space: a, folder: null } : null;
   if (k === "p") return spIdx(a) >= 0 && (!b || folders[b]) ? { parent: null, section: "pinned", space: a, folder: b || null } : null;
   return null;
 }
+/* a redraw asks what is in every container. indexed() reads the store once and answers all of them from that; nothing may move while it runs */
+let IX = null;
+export function indexed(fn) {
+  if (IX) return fn();
+  IX = { nodes: new Map(), kids: new Map() };
+  const put = (m, k, v) => { const l = m.get(k); if (l) l.push(v); else m.set(k, [v]); };
+  try {
+    for (const it of Object.values(items)) { if (it.parent) put(IX.kids, it.parent, it); if (LIVE(it)) put(IX.nodes, keyOfItem(it), nodeI(it)); }
+    for (const f of Object.values(folders)) put(IX.nodes, keyOfFolder(f), nodeF(f));
+    for (const l of IX.nodes.values()) l.sort((a, b) => a.o.ord - b.o.ord);
+    for (const l of IX.kids.values()) l.sort((a, b) => a.ord - b.ord);
+    return fn();
+  } finally { IX = null; }
+}
 export function nodesIn(key) {
+  if (IX) return (IX.nodes.get(key) || []).slice();
   const out = [];
   for (const it of Object.values(items)) if (LIVE(it) && keyOfItem(it) === key) out.push(nodeI(it));
   if (key.startsWith("p:")) for (const f of Object.values(folders)) if (keyOfFolder(f) === key) out.push(nodeF(f));
   return out.sort((a, b) => a.o.ord - b.o.ord);
 }
 export const kidsOf = (id) => nodesIn("i:" + id).map((n) => n.o);
-export const allKids = (id) => Object.values(items).filter((i) => i.parent === id).sort((a, b) => a.ord - b.ord);
+export const allKids = (id) => IX ? (IX.kids.get(id) || []).slice() : Object.values(items).filter((i) => i.parent === id).sort((a, b) => a.ord - b.ord);
 export function descendants(it) { const out = []; const walk = (x) => allKids(x.id).forEach((k) => { out.push(k); walk(k); }); walk(it); return out; }
 export function rootOf(it) { while (it.parent && items[it.parent]) it = items[it.parent]; return it; }
 export function isDesc(a, b) { for (let x = items[a]; x && x.parent; x = items[x.parent]) if (x.parent === b) return true; return false; }
@@ -94,7 +115,7 @@ export const moveNode = (n, key, idx) => (n.t === "f" ? moveFolder(n.o.id, key, 
 export function spotOf(it) { return { key: keyOfItem(it), idx: indexIn(nodeI(it)), section: it.section }; }
 function resolveSpot(it, saved, { want = null, sp = null, fb = null } = {}) {
   const home = sp || space().id, idx = saved?.idx ?? Infinity;
-  const [k, a, b] = String(saved?.key || "").split(":");
+  const [k, a, b] = keyParts(saved?.key);
   let key = null;
   if (k === "i") { const p = items[a]; if (LIVE(p) && !p.blank && a !== it.id && !isDesc(a, it.id)) key = "i:" + a; }
   else if (k === "p") key = b ? (folders[b] ? `p:${folders[b].space}:${b}` : null) : spIdx(a) >= 0 ? `p:${a}:` : null;

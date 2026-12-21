@@ -40,9 +40,14 @@ export async function launch({ probe = false } = {}) {
   return browser;
 }
 
+// a long suite runs in parts, side by side: PART "2/6" keeps every sixth step, starting from the third. A step opens its own page, so it needs no other
+const [PART, PARTS] = (process.env.PART || "0/1").split("/").map(Number);
+let steps = 0;
+export const mine = () => steps++ % PARTS === PART;
+
 // the last line of every suite: the count, and a failing exit code unless every check ran and passed
 export function finish(label, passed, total, expected) {
-  const short = expected != null && total !== expected;
+  const short = PARTS === 1 && expected != null && total !== expected; // run.js adds the parts up
   console.log(`${label} ${passed}/${total}${short ? ` (expected ${expected} checks)` : ""}`);
   helper?.server.close();
   process.exitCode = passed === total && !short ? 0 : 1;

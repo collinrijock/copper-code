@@ -1,6 +1,6 @@
 // The demo source: built-in sample data and pretend agents. It needs no engine, and every screen check runs against it.
 // README.md beside this file is the interface. Nothing here reaches into the screen: `look` is the one thing it is given.
-import { esc, host } from "../util.js";
+import { host } from "../util.js";
 import { agents, here, machines, pausedPage, picks, sample, usage } from "./demo-data.js";
 import { web } from "./demo-web.js";
 
@@ -24,8 +24,8 @@ export function createDemoSource({ look }) {
   const replyTo = (why, c) => (why === "skip" ? "OK. I'll leave that step and carry on with the rest."
     : why === "handback" ? "Thanks, I have the tab again. Carrying on from where you left it."
     : why === "answer" ? "Got it. Carrying on."
-    : c.dir ? `On it. I'm working in <code>${esc(c.dir)}</code> on ${esc(c.machine)} and will report back here.`
-    : c.about ? `Reading <code>${esc(host(c.about))}</code> now. I'll answer here.`
+    : c.dir ? `On it. I'm working in \`${c.dir}\` on ${c.machine} and will report back here.`
+    : c.about ? `Reading \`${host(c.about)}\` now. I'll answer here.`
     : "On it. No repo for this one, so I'll answer here.");
 
   /* one turn: a reply after 0.9 s, then its steps and result 2.6 s later. A newer turn in the same chat takes over from it */
@@ -65,6 +65,10 @@ export function createDemoSource({ look }) {
 
     startChat({ id }) { emit("chat", { chat: id, started: "just now", ctx: 0, tokens: "0", limit: 0, branch: "main", changes: "clean" }); },
     send(chat) { if (look(chat)) begin(chat, ""); },
+    stop(chat) {
+      const turn = mem.turns[chat]; delete mem.turns[chat]; save();
+      if (look(chat)) emit("chat", { chat, add: turn?.said === false ? [["meta", "Stopped before it replied"]] : [["meta", "Stopped"]], status: "idle" });
+    },
     answerAsk(chat, ask) { settle(chat, ask, "answered", "answer"); },
     skipAsk(chat, ask) { settle(chat, ask, "skipped", "skip"); },
     takeOver() {},

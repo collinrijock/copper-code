@@ -257,7 +257,8 @@ export function askSend(id, via = "enter") {
 function openChatOf(a) {
   cardClose({ restore: false });
   open(a.chat); afterNav();
-  const ta = replyEl(a.id); if (!ta) return;
+  const hb = $("[data-hb-note]", main), ta = replyEl(a.id); if (!ta) return;
+  if (!ta.offsetParent && hb) { hb.focus({ preventScroll: true }); return; } // you are driving its tab: its words are in the bar
   ta.closest("[data-askp]").scrollIntoView({ block: "nearest" });
   ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length);
 }

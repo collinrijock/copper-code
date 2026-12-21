@@ -15,7 +15,7 @@ export function detailsHTML(t) {
   <div class="grp">
     <button class="kv" data-sub="agent" aria-label="Agent: ${esc(a.name)} ${esc(a.ver)}. Change"><span class="k2">Agent</span><span class="v">${use(a.icon, 14)}${esc(a.name)} <span class="m">${esc(a.ver)}</span></span>${go}</button>
     <button class="kv" data-sub="model" aria-label="Model: ${esc(t.model)}, ${esc(t.effort)} effort. Change"><span class="k2">Model</span><span class="v">${esc(t.model)} <span class="m">· ${esc(t.effort)} effort</span></span>${go}</button>
-    <button class="kv" data-sub="project" aria-label="Project: ${esc(projName(t))}${t.dir ? ", " + esc(t.dir) : ""}. Move"><span class="k2">Project</span><span class="v">${f ? `<span class="fic" style="color:${f.color}">${use("i-folder", 13)}</span>` : ""}${esc(projName(t))} <span class="m">· ${esc(t.dir || "picked on first send")}</span></span>${go}</button>
+    <button class="kv" data-sub="project" aria-label="Project: ${esc(projName(t))}${t.dir ? ", " + esc(t.dir) : ""}. Move"><span class="k2">Project</span><span class="v">${f ? `<span class="fic" style="color:${esc(f.color)}">${use("i-folder", 13)}</span>` : ""}${esc(projName(t))} <span class="m">· ${esc(t.dir || "picked on first send")}</span></span>${go}</button>
     <button class="kv" data-sub="machine" aria-label="Machine: ${esc(t.machine)}. Change"><span class="k2">Machine</span><span class="v">${esc(t.machine)} <span class="m">· ${L.load}% load</span></span>${go}</button>
     <div class="kv"><span class="k2">Branch</span><span class="v">${esc(t.branch)} <span class="m">· ${esc(t.changes)}</span></span></div>
   </div>

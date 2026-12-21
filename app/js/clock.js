@@ -1,8 +1,7 @@
 // The clock. Everything time-based reads now(), and timers made with after() move when the clock does (window.__clock.advance).
 
-const BOOT = Date.now();
 export let clockOff = 0;
-export const now = () => BOOT + clockOff;
+export const now = () => Date.now() + clockOff;
 export function setClockOff(ms) { clockOff = ms; }
 export const MINS = 60e3, HRS = 3600e3, DAYS = 24 * HRS;
 export const ago = (ms) => now() - ms;

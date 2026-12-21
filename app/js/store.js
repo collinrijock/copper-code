@@ -2,7 +2,7 @@
 import { DAYS, HRS, MINS, now } from "./clock.js";
 import { HERE } from "./catalog.js";
 
-const STATUS = { working: "Working", waiting: "Needs you", idle: "Done" };
+const STATUS = { working: "Working", waiting: "Needs you", idle: "Done", failed: "Failed" };
 export const stat = (t) => (t.choosing ? "Needs a project" : t.fresh && !t.msgs.length ? "New" : STATUS[t.status]);
 export const SETTLE_OPTS = [["12h", 12 * HRS, "12 hours"], ["24h", DAYS, "24 hours"], ["7d", 7 * DAYS, "7 days"], ["never", Infinity, "Never"]];
 export const items = {}, folders = {};

@@ -141,8 +141,4 @@ export function checkDrive() {
   const d = S.drive;
   if (d && (!LIVE(items[d.tab]) || !LIVE(items[d.chat]) || (d.ask && !askOK(asks[d.ask])))) { dropDrive(false); $$(".hb, .hbframe", main).forEach((x) => x.remove()); }
 }
-export function syncAsks() {
-  checkDrive();
-  if (CD.on && CD.ask && !askOK(asks[CD.ask])) cdStop();
-  renderDock();
-}
+export function stopStale() { if (CD.on && CD.ask && !askOK(asks[CD.ask])) cdStop(); }

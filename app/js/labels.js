@@ -12,17 +12,17 @@ import { inSplit } from "./main-view.js";
 export function favInner(it, size = 16) {
   const f = it.fav || ["•", "#8a817a"];
   if (f[0].startsWith("i-")) return use(f[0], size - 2);
-  return `<span class="fav" style="background:${f[1]}" aria-hidden="true">${esc(f[0])}</span>`;
+  return `<span class="fav" style="background:${esc(f[1])}" aria-hidden="true">${esc(f[0])}</span>`;
 }
 export const favHTML = (it, size = 16) => `<span class="ic"><span class="ii">${favInner(it, size)}</span></span>`;
 export function iconHTML(it, nk = 0, size = 16) {
   let inner;
   if (isChat(it)) inner = use(AG[it.agent].icon, size) + (it.status !== "idle" ? `<i class="st ${it.status}"></i>` : "");
   else if (it.blank) inner = `<span style="color:var(--col-mut);display:grid">${use("i-globe", 15)}</span>`;
-  else inner = favInner(it, size) + (it.driving && items[it.parent]?.status === "working" ? `<i class="st working"></i>` : "");
+  else inner = favInner(it, size) + (tabHand(it) ? `<i class="st waiting"></i>` : it.driving && items[it.parent]?.status === "working" ? `<i class="st working"></i>` : "");
   return `<span class="ic${nk ? " par" : ""}"><span class="ii">${inner}</span>${nk ? `<span class="tw" data-twisty aria-hidden="true">${use("i-car", 12)}</span>` : ""}</span>`;
 }
-export const folderIcon = (f) => `<span class="fic" style="color:${f.color}" aria-hidden="true">${use("i-folder", 15)}</span>`;
+export const folderIcon = (f) => `<span class="fic" style="color:${esc(f.color)}" aria-hidden="true">${use("i-folder", 15)}</span>`;
 export function kidsWord(it) {
   const k = kidsOf(it.id), c = k.filter(isChat).length, p = k.length - c;
   return c && p ? plural(k.length, "item") : c ? plural(c, "chat") : plural(p, "tab");

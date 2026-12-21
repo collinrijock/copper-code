@@ -1,5 +1,6 @@
 // A chat on screen: its transcript, its open asks as blocks, its header, and how a change from the source lands in it.
 import { $, $$, esc, fmt, plural, use } from "./util.js";
+import { md } from "./md.js";
 import { AG, HERE } from "./catalog.js";
 import { announce, main } from "./dom.js";
 import { asks, isChat, isPage, items, LIVE, needsOK, S, stat } from "./store.js";
@@ -32,7 +33,7 @@ function blockHTML(a) {
   const g = AG[items[a.chat].agent].short, drv = S.drive?.ask === a.id;
   const b = (act, lab, i) => `<button type="button" class="btn${i ? " sec" : ""}" data-askin="${a.id}" data-do="${act}"${act === "opt" ? ` data-i="${i}"` : ""}${drv ? "" : ` title="Click, or type ${i + 1} in the reply and press ⏎"`}>${esc(lab)}</button>`;
   const acts = a.kind !== "browser" ? a.options.map((o, i) => b("opt", o, i)).join("") : drv ? b("takeover", "Back to the tab", 0) + b("handback", `Hand back to ${g}`, 1) : b("takeover", "Take over this tab", 0) + b("skip", "Skip this step", 1);
-  return `<div data-msg class="m-agent m-askp${A.open === a.id ? " incard" : ""}" data-askp="${a.id}" data-sig="${blockSig(a)}" role="group" aria-label="${esc(askWord(a))}"><small>${esc(askWord(a))}${okBadge(a)}</small><span class="m-q">${fmt(a.text)}</span>${acts ? `<div class="m-ask">${acts}</div>` : ""}<div class="m-incard">Answer in the card below</div>${replyRowHTML(a, false)}<div class="ak-hint" role="status"></div></div>`;
+  return `<div data-msg class="m-agent m-askp${A.open === a.id ? " incard" : ""}" data-askp="${a.id}" data-sig="${blockSig(a)}"${drv ? " data-driven" : ""} role="group" aria-label="${esc(askWord(a))}"><small>${esc(askWord(a))}${okBadge(a)}</small><span class="m-q">${fmt(a.text)}</span>${acts ? `<div class="m-ask">${acts}</div>` : ""}<div class="m-incard">Answer in the card below</div><div class="m-drv">You're driving this tab. Hand it back from the bar on the page.</div>${replyRowHTML(a, false)}<div class="ak-hint" role="status"></div></div>`;
 }
 const pendingHTML = (t) => pendingOf(t.id).map(blockHTML).join("");
 function msgHTML(m, t, fresh) {
@@ -40,8 +41,8 @@ function msgHTML(m, t, fresh) {
   if (who === "steps") return `<div class="m-steps${fresh ? " m-new" : ""}"><button type="button" data-steps-toggle aria-expanded="${!!t.showSteps}">${use("i-car", 12)}Worked ${text} min · ${plural(kind.length, "step")}</button><ol class="steps" aria-label="Steps"${t.showSteps ? "" : " hidden"}>${kind.map(stepHTML).join("")}</ol></div>`;
   if (kind === "qa") { const a = asks[m[3]]; return `<div class="m-qa${fresh ? " m-new" : ""}">${a ? `<div class="qa-q">${use(AG[t.agent].icon, 12)}<span>${esc(AG[t.agent].short)} asked: ${fmt(a.text)}</span></div>` : ""}<div data-msg class="m-you" aria-label="You: ${esc(text)}">${esc(text)}</div></div>`; }
   if (who === "meta") return `<div class="m-meta"${fresh ? ' style="animation:rise .22s var(--ease)"' : ""}>${use("i-check", 13)}${esc(text)}</div>`;
-  const body = who === "you" ? esc(text) : text;
-  return `<div data-msg class="m-${who}${fresh ? " m-new" : ""}"${who === "you" ? ' aria-label="You: ' + esc(text) + '"' : ""}>${body}</div>`;
+  const body = who === "you" ? esc(text) : md(text);
+  return `<div data-msg class="m-${who}${who === "agent" ? " md" : ""}${fresh ? " m-new" : ""}"${who === "you" ? ' aria-label="You: ' + esc(text) + '"' : ""}>${body}</div>`;
 }
 function workHTML(t) { return t.status === "working" ? `<div class="m-meta m-work">${use(AG[t.agent].icon, 13)}${esc(AG[t.agent].short)} is working${t.machine !== HERE ? " on " + esc(t.machine) : ""}…</div>` : ""; }
 function hdSubHTML(t) {
@@ -49,7 +50,7 @@ function hdSubHTML(t) {
   const dot = '<i aria-hidden="true">·</i>', pj = projName(t);
   return [b("agent", `Agent: ${a.name} ${a.ver}`, `${use(a.icon, 12)}${esc(a.short)}`), b("model", `Model: ${t.model}, ${t.effort} effort`, esc(t.model)), b("machine", `Project ${pj} on ${t.machine}`, `${use("i-folder", 12)}${esc(pj)} · ${esc(t.machine)}`, "pj"), b("context", `Context: ${t.ctx}% used`, `${t.ctx}% context`), b("status", `Status: ${stat(t)}`, `${st !== "idle" ? `<i class="sdot ${st}" aria-hidden="true"></i>` : ""}${stat(t)}`, st === "waiting" || t.choosing ? "need" : "")].join(dot);
 }
-function mdlHTML(t) { return `${esc(t.model)}<span class="eff">· ${t.effort}</span>${use("i-chevd", 10)}`; }
+function mdlHTML(t) { return `${esc(t.model)}<span class="eff">· ${esc(t.effort)}</span>${use("i-chevd", 10)}`; }
 function crumbHTML(t) {
   const p = items[t.parent]; if (!LIVE(p)) return "";
   return `<button class="crumb" data-openid="${p.id}" aria-label="${isChat(p) ? "Follow-up to" : "About"} ${esc(p.title)}">${isChat(p) ? use(AG[p.agent].icon, 12) : favInner(p, 13)}<span>${isChat(p) ? "Follow-up to" : "About"} ${esc(p.title)}</span></button>`;
@@ -67,7 +68,8 @@ export function chatView(t, page, host = main, solo = false) {
       <div class="convo" id="convo" role="log" aria-label="Messages"><div class="in">${t.msgs.map((m) => msgHTML(m, t)).join("")}${t.choosing ? chooserHTML(t) : ""}${pendingHTML(t)}${workHTML(t)}</div></div>
       <div class="cmpwrap"><div class="plain" id="plain" hidden></div><form class="cmp" id="cmp">
         <textarea data-composer data-for="${t.id}" data-hk="c:${t.id}" rows="1" aria-describedby="plain" aria-label="Reply to ${esc(a.short)}" placeholder="Reply to ${esc(a.short)}"></textarea>
-        <button type="button" class="mdl" id="mdl" aria-haspopup="dialog" aria-expanded="false" aria-label="Model: ${esc(t.model)}, ${t.effort} effort">${mdlHTML(t)}</button>
+        <button type="button" class="mdl" id="mdl" aria-haspopup="dialog" aria-expanded="false" aria-label="Model: ${esc(t.model)}, ${esc(t.effort)} effort">${mdlHTML(t)}</button>
+        <button type="button" class="stop" data-stop aria-label="Stop ${esc(a.short)}" title="Stop ${esc(a.short)}"${t.status === "working" ? "" : " hidden"}><i aria-hidden="true"></i></button>
         <button type="submit" class="send" aria-label="Send" disabled>${use("i-up", 15)}</button>
       </form></div>
     </section>
@@ -77,6 +79,7 @@ export function chatView(t, page, host = main, solo = false) {
   if (d) { ta.value = d; sizeComposer(ta); $(".send", main).disabled = !d.trim(); }
   blocksReady(t);
   const c = $("#convo"); c.scrollTop = c.scrollHeight; cvEnd = true;
+  cvSize.disconnect(); cvSize.observe(c);
 }
 /* the composer sends plain messages only. While this chat has open asks a quiet line by it says so; they are answered in their own blocks */
 function syncPlain(t) {
@@ -96,8 +99,9 @@ export function updateChrome(t) {
   if (threadOfCur() !== t) return;
   const hs = $(".hd-sub", main); if (hs) hs.innerHTML = hdSubHTML(t);
   popFollow();
-  const md = $("#mdl", main); if (md) { md.innerHTML = mdlHTML(t); md.setAttribute("aria-label", `Model: ${t.model}, ${t.effort} effort`); }
+  const mb = $("#mdl", main); if (mb) { mb.innerHTML = mdlHTML(t); mb.setAttribute("aria-label", `Model: ${t.model}, ${t.effort} effort`); }
   const ta = $("[data-composer]", main); if (ta) { ta.placeholder = ta.ariaLabel = `Reply to ${AG[t.agent].short}`; }
+  const sp = $("[data-stop]", main); if (sp) sp.hidden = t.status !== "working";
   const tt = $("[data-thread-title] .tt", main); if (tt) tt.textContent = t.title;
 }
 /* the source says a chat changed: new messages, where its turn stands, anything else it knows of the chat.
@@ -158,8 +162,10 @@ export function toggleSteps(btn) {
 }
 /* a transcript you were reading the end of stays at its end when the window is resized, so the chip or card never ends up on its last message */
 let cvEnd = true;
+const keepEnd = () => { const c = $("#convo", main); if (c && cvEnd) c.scrollTop = c.scrollHeight; };
+const cvSize = new ResizeObserver(keepEnd); // the header above it can wrap after the window has settled
 
 export function wire() {
   main.addEventListener("scroll", (e) => { if (e.target.id === "convo") cvEnd = e.target.scrollHeight - e.target.scrollTop - e.target.clientHeight < 40; }, true);
-  new ResizeObserver(() => { renderDock(); placeToast(); const c = $("#convo", main); if (c && cvEnd) c.scrollTop = c.scrollHeight; }).observe(main);
+  new ResizeObserver(() => { renderDock(); placeToast(); keepEnd(); }).observe(main);
 }

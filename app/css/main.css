@@ -2,15 +2,15 @@
 main { flex: 1; min-width: 0; position: relative; background: var(--paper); box-shadow: -.5px 0 0 var(--line); outline: none; }
 .view { position: absolute; inset: 0; display: flex; min-width: 0; }
 .tv { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); width: 100%; height: 100%; }
-.tv.split { grid-template-columns: minmax(340px, 1.08fr) minmax(0, 1fr); }
-.tv.split.pf { grid-template-columns: minmax(320px, .78fr) minmax(0, 1.22fr); }
+/* one width for the chat, whether you came by the chat or by its tab: the text never reflows under you */
+.tv.split { grid-template-columns: minmax(340px, 1fr) minmax(0, 1.08fr); }
 .chat { display: flex; flex-direction: column; min-width: 0; height: 100%; position: relative; container-type: inline-size; }
 @container (max-width: 440px) { .mdl .eff { display: none; } .hd-meta .sw2 { display: none; } }
 .chat-hd { flex: none; padding: 12px 20px 0; }
 .chat-hd .in { width: 100%; max-width: 640px; margin: 0 auto; min-width: 0; display: flex; align-items: center; }
-.hd-sub { width: 100%; max-width: 640px; margin: 0 auto; display: flex; align-items: center; min-width: 0; height: 22px; font-size: 12px; color: var(--mut); white-space: nowrap; overflow: hidden; }
+.hd-sub { width: 100%; max-width: 640px; margin: 0 auto; display: flex; align-items: center; min-width: 0; height: 24px; font-size: 12px; color: var(--mut); white-space: nowrap; overflow: hidden; }
 .hd-sub > i { font-style: normal; padding: 0 1px; flex: none; }
-.hd-sub button { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 4px; border-radius: 6px; color: var(--mut); min-width: 0; flex: none; }
+.hd-sub button { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 4px; border-radius: 6px; color: var(--mut); min-width: 0; flex: none; }
 .hd-sub button:first-child { margin-left: -4px; }
 .hd-sub button:hover { color: var(--ink); background: var(--hl); }
 .hd-sub .need { color: var(--wait-ink); font-weight: 600; }
@@ -33,11 +33,31 @@ main.narrow .tv.split.pf .web .site { top: 48px; }
 [data-thread-title] .chev { color: var(--mut); }
 .hd-meta { margin-left: auto; padding-left: 12px; font-size: 12px; color: var(--mut); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
 .sdot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
-.sdot.working { background: var(--work); } .sdot.idle { background: var(--line2); }
+.sdot.working { background: var(--work); } .sdot.idle { background: var(--line2); } .sdot.failed { background: var(--bad); }
 .convo { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 24px; }
 .convo .in { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; font-size: 14px; line-height: 1.6; color: var(--ink2); }
 .m-you { color: var(--mut); padding-left: 12px; box-shadow: inset 2px 0 0 var(--line2); }
-.m-agent { color: var(--ink); }
+.m-agent { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.m-you { overflow-wrap: anywhere; white-space: pre-wrap; }
+.md > * + * { margin-top: 10px; }
+.md > .md-h { font-weight: 650; font-size: 14.5px; line-height: 1.4; }
+.md > * + .md-h { margin-top: 18px; }
+.md > .md-h + * { margin-top: 6px; }
+.md .md-h[aria-level="2"] { font-size: 16px; }
+.md ul, .md ol { padding-left: 22px; }
+.md li + li, .md li > ul, .md li > ol { margin-top: 4px; }
+.md li > p + p { margin-top: 6px; }
+.md li::marker { color: var(--mut); font-variant-numeric: tabular-nums; }
+.md a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--mut); text-underline-offset: 2px; }
+.md a:hover { text-decoration-color: currentColor; }
+.md blockquote { padding-left: 12px; box-shadow: inset 2px 0 0 var(--line2); color: var(--ink2); }
+.md hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
+.md pre { overflow-x: auto; padding: 10px 12px; border-radius: 8px; background: var(--hl); overflow-wrap: normal; line-height: 1.5; }
+.md pre code { background: none; padding: 0; white-space: pre; }
+.md .md-t { overflow-x: auto; overflow-wrap: normal; }
+.md table { border-collapse: collapse; font-size: 13px; line-height: 1.45; }
+.md th, .md td { padding: 6px 14px 6px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.md th { font-weight: 600; border-bottom-color: var(--line2); }
 .m-agent code, .m-you code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--hl); padding: 1px 4px; border-radius: 4px; }
 .m-meta { font-size: 12.5px; color: var(--mut); display: flex; align-items: center; gap: 6px; }
 .m-ask { display: flex; gap: 8px; margin-top: 10px; }
@@ -49,11 +69,17 @@ main.narrow .tv.split.pf .web .site { top: 48px; }
 html[data-theme="dark"] .cmp { background: #221f1d; }
 [data-composer] { flex: 1; min-width: 96px; white-space: pre-wrap; resize: none; outline: none; font-size: 14px; line-height: 20px; padding: 7px 0; max-height: 160px; color: var(--ink); }
 [data-composer]::placeholder { color: var(--mut); }
-.mdl { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 10px; border-radius: 17px; font-size: 12px; color: var(--mut); white-space: nowrap; }
+.mdl { flex: 0 1 auto; min-width: 0; max-width: 50%; overflow: hidden; display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 10px; border-radius: 17px; font-size: 12px; color: var(--mut); white-space: nowrap; }
 .mdl:hover, .mdl[aria-expanded="true"] { background: var(--hl); color: var(--ink); }
 .send { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--gbg); color: var(--gfg); display: grid; place-items: center; transition: transform .1s var(--ease), opacity .12s; }
 .send:active { transform: scale(.94); }
 .send:disabled { opacity: .3; }
+.stop { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1px var(--line2); transition: transform .1s var(--ease), background-color .12s; }
+.stop:hover { background: var(--hl); }
+.stop:active { transform: scale(.94); }
+.stop i { width: 11px; height: 11px; border-radius: 2.5px; background: var(--ink); }
+/* while the agent works and you have typed nothing, Stop stands where Send would */
+.cmp:has(.stop:not([hidden])):has([data-composer]:placeholder-shown) .send { display: none; }
 
 .web { position: relative; min-width: 0; height: 100%; overflow: hidden; box-shadow: -1px 0 0 var(--line); }
 .web .site { position: absolute; inset: 0; overflow: auto; }

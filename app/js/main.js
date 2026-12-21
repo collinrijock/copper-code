@@ -1,6 +1,7 @@
 // The entry. It wires each part, fills the store from the saved session or else from the source, draws the screen, and then lets the source speak.
 import { setCatalog } from "./catalog.js";
-import { announce } from "./dom.js";
+import { announce, main } from "./dom.js";
+import { $, esc } from "./util.js";
 import { asks, items, S } from "./store.js";
 import { seed } from "./seed.js";
 import { renderCol, renderUsage, wire as wireSidebar } from "./sidebar.js";
@@ -29,7 +30,7 @@ import { cardOpen, wire as wireAskCard } from "./ask-card.js";
 import { wire as wireVoice } from "./voice.js";
 import { hbHeld, wire as wireDrive } from "./drive.js";
 import { wire as wireDock } from "./dock.js";
-import { loadState, resetState, saveSoon, saveState, sentOnLoad } from "./persist.js";
+import { loadState, resetState, startSaving, saveSoon, saveState, sentOnLoad } from "./persist.js";
 import { source } from "./source/index.js";
 import { installHooks } from "./hooks.js";
 
@@ -68,8 +69,9 @@ async function boot() {
   const start = await source.load();
   setCatalog(start);
   let saved = null;
-  try { saved = loadState(); } catch (e) { resetState(); return; }
+  try { saved = await loadState(); } catch (e) { if (source.keep) throw e; resetState(); return; }
   if (!saved) seed(start, await Promise.all((await source.listChats()).map((c) => source.readChat(c.id))));
+  startSaving();
   for (const ev of ["pagehide", "beforeunload"]) addEventListener(ev, () => hbHeld?.()); // the page is going away: a held hand-back note goes to its agent first, then the session is saved
   addEventListener("pagehide", saveState);
   addEventListener("beforeunload", saveState); // before the next page starts loading, so a reload can never read the session ahead of this save
@@ -80,4 +82,11 @@ async function boot() {
   if (sentOnLoad.length) { const m = sentOnLoad.filter((a) => items[a.chat]).map(sentMsg); if (m.length) { toast(m.length > 1 ? `${m.length} answers went to their agents before the reload` : m[0], null, { ms: 3500 }); announce(m.join(". ")); } }
   source.start();
 }
-boot();
+/* the engine is away: say so, and try again until it is back */
+function bootFailed(e) {
+  console.warn(e);
+  main.innerHTML = `<div class="bootfail" role="alert"><div><b>${esc(source.engine || "The engine")} isn't answering</b><p>${esc(e?.says || "Start it, and Copper Code connects by itself.")}</p><button type="button" class="btn" id="bootretry">Try again</button></div></div>`;
+  $("#bootretry").onclick = () => location.reload();
+  setInterval(async () => { try { await source.load(); location.reload(); } catch (err) {} }, 5000);
+}
+boot().catch(bootFailed);

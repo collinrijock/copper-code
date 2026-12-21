@@ -1,5 +1,6 @@
 // The main view: a chat, a page, a chat with its tab beside it, or the split view.
 import { $, esc, host, short, use } from "./util.js";
+import { md } from "./md.js";
 import { AKS, KA, kb } from "./platform.js";
 import { AG, PICKS } from "./catalog.js";
 import { main } from "./dom.js";
@@ -63,7 +64,7 @@ function splitView(it) {
   if (isChat(it)) chatView(it, null, host, true); else pageView(it, host);
 }
 function peekHTML(o) {
-  const body = isChat(o) ? `<div class="peekchat">${o.msgs.filter((m) => m[0] === "you" || m[0] === "agent").slice(-3).map(([w, x]) => `<div class="m-${w === "you" ? "you" : "agent"}">${w === "you" ? esc(x) : x}</div>`).join("")}</div>` : `<div class="site">${o.blank ? "" : siteHTML(o)}</div>`;
+  const body = isChat(o) ? `<div class="peekchat">${o.msgs.filter((m) => m[0] === "you" || m[0] === "agent").slice(-3).map(([w, x]) => `<div class="m-${w === "you" ? "you" : "agent md"}">${w === "you" ? esc(x) : md(x)}</div>`).join("")}</div>` : `<div class="site">${o.blank ? "" : siteHTML(o)}</div>`;
   return `<section class="pane peek" aria-label="Other side of the split: ${esc(o.title)}"><button class="peekgo" data-openid="${o.id}" aria-label="Switch to ${esc(o.title)}" title="Switch to this side · ${kb("[")} / ${kb("]")}">${iconHTML(o, 14)}<span>${esc(o.title)}</span></button>${body}</section>`;
 }
 function pageView(it, host = main) {

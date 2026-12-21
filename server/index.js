@@ -18,8 +18,19 @@ const TYPES = {
   ".woff2": "font/woff2",
 };
 
+/* only this app's own files run or load, whatever a message or a page title holds */
+const SAFE = {
+  "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+};
+/* the helper answers this machine only, and only its own screen: a website that points its domain at 127.0.0.1 is refused, and so is a request another site sends */
+function ours(req) {
+  const port = req.socket.localPort, hosts = [`127.0.0.1:${port}`, `localhost:${port}`], { host, origin } = req.headers;
+  return hosts.includes(host) && (origin === undefined || hosts.some((h) => origin === `http://${h}`)) && (req.headers["sec-fetch-site"] !== "cross-site" || req.headers["sec-fetch-mode"] === "navigate");
+}
 function send(res, status, type, body) {
-  res.writeHead(status, { "Content-Type": type, "Content-Length": Buffer.byteLength(body), "Cache-Control": "no-cache" });
+  res.writeHead(status, { ...SAFE, "Content-Type": type, "Content-Length": Buffer.byteLength(body), "Cache-Control": "no-cache" });
   res.end(body);
 }
 const text = (res, status, body) => send(res, status, "text/plain; charset=utf-8", body);
@@ -38,7 +49,7 @@ function file(root, pathname, req, res) {
   if (full !== root && !full.startsWith(root + path.sep)) return text(res, 403, "Forbidden");
   fs.stat(full, (err, st) => {
     if (err || !st.isFile()) return text(res, 404, "Not found");
-    res.writeHead(200, { "Content-Type": TYPES[path.extname(full).toLowerCase()] || "application/octet-stream", "Content-Length": st.size, "Cache-Control": "no-cache" });
+    res.writeHead(200, { ...SAFE, "Content-Type": TYPES[path.extname(full).toLowerCase()] || "application/octet-stream", "Content-Length": st.size, "Cache-Control": "no-cache" });
     if (req.method === "HEAD") return res.end();
     fs.createReadStream(full).on("error", () => res.destroy()).pipe(res);
   });
@@ -47,6 +58,7 @@ function file(root, pathname, req, res) {
 export function createServer({ root = APP } = {}) {
   root = path.resolve(root);
   return http.createServer((req, res) => {
+    if (!ours(req)) return text(res, 403, "Forbidden");
     if (req.method !== "GET" && req.method !== "HEAD") { res.setHeader("Allow", "GET, HEAD"); return text(res, 405, "Method not allowed"); }
     // the raw path, not a parsed URL: a URL parser would quietly fold "/../" away before the escape check sees it
     const pathname = req.url.split(/[?#]/)[0];

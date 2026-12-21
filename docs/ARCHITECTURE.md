@@ -41,10 +41,12 @@ Everything the pretend agents do in the demo (reply, take steps, raise an ask, d
 - `/api/*`: what the screen needs: list chats, read a chat, start one, send, answer.
 - Engine adapter for T3 Code: the server's MCP endpoint for listing, reading, starting and sending, and the `t3` command for answering on the same machine. Added in stage 2.
 - Copper Code's own MCP server for agents: "ask the person" and browser tools. Added in stage 4.
-- Binds to `127.0.0.1` only.
+- Binds to `127.0.0.1` only, and answers only its own screen: another site's request, or another name pointed at this machine, gets a 403.
+- Sends a content security policy, so nothing but the app's own files ever runs.
 
 ## Rules
 
+- An agent's message is Markdown, drawn by `app/js/md.js`, which escapes everything first. Never put engine text in the page as HTML.
 - No framework and no bundler for the screen. Files are served as written.
 - Runtime dependencies stay near zero. Add one only when writing the code by hand would be worse.
 - The demo source must keep every screen check passing, so the design can't drift while the real engine is wired in.

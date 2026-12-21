@@ -4,12 +4,13 @@ import { AKS, KA, kb } from "./platform.js";
 import { AG, HERE, USAGE } from "./catalog.js";
 import { col, favkidsEl, field, tree } from "./dom.js";
 import { asks, domKind, isChat, isPage, items, LIVE, S, settleWord, space, SPACES, spIdx } from "./store.js";
-import { isDesc, kidsOf, nodesIn, rootOf } from "./tree.js";
+import { indexed, isDesc, kidsOf, nodesIn, rootOf } from "./tree.js";
 import { boundFolder, folderStats } from "./projects.js";
 import { backable, settlesSoon } from "./lifecycle.js";
 import { favInner, folderIcon, iconHTML, kidsWord, label } from "./labels.js";
 import { inSplit } from "./main-view.js";
-import { askOK, asksIn, checkDrive, needsHTML, pendingOf, syncAsks } from "./asks.js";
+import { askOK, asksIn, checkDrive, needsHTML, pendingOf, stopStale } from "./asks.js";
+import { renderDock } from "./ask-card.js";
 import { saveSoon } from "./persist.js";
 
 export function rowMachine(it) {
@@ -36,7 +37,7 @@ function rowHTML(it, level, nk) {
   const bp = backable(it) ? `<span class="bp" data-backpin aria-hidden="true" title="Back to pinned page · ${KA}←">${use("i-back", 13)}</span>` : "";
   const exp = nk ? ` aria-expanded="${!it.collapsed}" aria-owns="g-${id}"` : "";
   const cls = [anc ? "anc" : "", it.blank ? "blank" : "", it.status === "waiting" || it.choosing ? "wait" : "", bp ? "hasbp" : "", soon ? "hassoon" : "", it.parent ? "kid" : "", !cur && inSplit() && S.split.includes(id) ? "insplit" : ""].filter(Boolean).join(" ");
-  return `<div data-row data-nav data-kind="${domKind(it)}" data-id="${id}"${it.parent ? ` data-parent="${it.parent}"` : ""} role="treeitem" aria-level="${level}" tabindex="-1" aria-label="${esc(label(it))}" aria-keyshortcuts="Delete Shift+F10 ${AKS}+D Alt+${AKS}+ArrowUp Alt+${AKS}+ArrowDown Alt+${AKS}+ArrowRight Alt+${AKS}+ArrowLeft${bp ? " Alt+ArrowLeft" : ""}"${exp}${cur ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"'} class="${cls}">${iconHTML(it, nk)}<span class="t">${esc(it.title)}</span>${meta}${soon}<span class="ra">${bp}<span data-close aria-hidden="true" title="Close">${use("i-close", 14)}</span></span></div>`;
+  return `<div data-row data-nav data-kind="${domKind(it)}" data-id="${id}"${it.parent ? ` data-parent="${it.parent}"` : ""} role="treeitem" aria-level="${level}" tabindex="-1" aria-label="${esc(label(it))}" aria-keyshortcuts="Delete Shift+F10 ${AKS}+D Alt+${AKS}+ArrowUp Alt+${AKS}+ArrowDown Alt+${AKS}+ArrowRight Alt+${AKS}+ArrowLeft${bp ? " Alt+ArrowLeft" : ""}"${exp}${cur ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"'} class="${cls}">${iconHTML(it, nk)}<span class="tm"><span class="t">${esc(it.title)}</span>${meta}</span>${soon}<span class="ra">${bp}<span data-close aria-hidden="true" title="Close">${use("i-close", 14)}</span></span></div>`;
 }
 function unitHTML(it, level) {
   const kids = kidsOf(it.id);
@@ -77,7 +78,10 @@ export function focusSel(ae) {
   return null;
 }
 export function renderCol() {
-  saveSoon(); checkDrive();
+  saveSoon(); checkDrive(); stopStale();
+  indexed(drawCol);
+}
+function drawCol() {
   const sp = space(), ae = document.activeElement, fs = focusSel(ae), wasIn = col.contains(ae) && ae !== field && !ae.closest(".foot");
   document.body.dataset.wash = sp.wash || sp.id;
   const nf = document.activeElement?.id === "needs";
@@ -96,7 +100,7 @@ export function renderCol() {
   }
   const capEl = $("#tcap"); capEl.textContent = capText(); capEl.hidden = !pins.length && !today.length;
   tree.innerHTML = h;
-  renderChips(); roving(); syncAsks();
+  renderChips(); roving(); renderDock();
   if (S.renaming) { const r = $("#fren"); if (r) { r.focus(); r.select(); return; } }
   if (fs && wasIn) {
     const n = col.querySelector(`[data-pin]${fs}, [data-nav]${fs}`);
@@ -120,6 +124,7 @@ function renderChips() {
 /* the footer's usage ring: the tightest limit the source reports */
 export function renderUsage() {
   const u = $("#usage"), t = USAGE.tightest;
+  u.hidden = !t; if (!t) return; // an engine that reports no limits shows no ring
   u.setAttribute("aria-label", `Usage: tightest limit ${t.pct}%, ${t.name} window`);
   u.innerHTML = `<span class="ring" style="--p:${t.pct}%"></span><span class="upct">${t.pct}%</span>`;
 }

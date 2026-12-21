@@ -5,7 +5,7 @@ import { asks, items } from "./store.js";
 import { open } from "./nav.js";
 import { threadOfCur } from "./main-view.js";
 import { toggleSteps } from "./chat-view.js";
-import { chooseProject, setChoice } from "./composer.js";
+import { chooseProject, setChoice, stopChat } from "./composer.js";
 import { askAbout, newTab, startThread } from "./create.js";
 import { backToPinned } from "./moves.js";
 import { unsplit } from "./split.js";
@@ -24,6 +24,7 @@ export function wire() {
     const blk = e.target.closest("[data-askp]"); if (blk && replyClick(e, asks[blk.dataset.askp])) return;
     const pz = e.target.closest("[data-pz]"); if (pz) { const a = asks[pz.dataset.pz]; if (askOK(a)) startDrive(items[a.tab], a); return; }
     const ai = e.target.closest("[data-askin]"); if (ai) { askInline(asks[ai.dataset.askin], ai.dataset.do, +ai.dataset.i); return; }
+    if (e.target.closest("[data-stop]")) { stopChat(); return; }
     if (e.target.closest("[data-handback]")) { handBack(); return; }
     if (e.target.closest("[data-hb-mic]")) { const n = $("[data-hb-note]", main); if (D.on && D.tg === "hb") dictEnd("toggle"); else dictStart(n, "toggle", "hb"); n.focus({ preventScroll: true }); return; }
     const dm = e.target.closest("[data-demo-on]"); if (dm) { demoOn(dm.dataset.demoOn); return; }

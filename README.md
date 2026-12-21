@@ -14,7 +14,7 @@ A chat with a coding agent and a web page are the same kind of thing in the side
 - **Favourites, Pinned and Today.** Favourites are an icon grid shared across Spaces. Pinned holds what you keep, in folders, and a folder can be a project. Today holds scratch tabs and chats, which settle into the Library after 24 hours idle.
 - **Spaces.** A name, an emoji and a colour the whole column wears.
 - **Agents ask you.** An agent can message you separately from its chat. A quiet chip appears wherever you are. Answer by click, by keyboard, or hold a key and talk. Nothing sends until you press Enter.
-- **You watch less.** A chat shows your messages, the agent's questions and its results. Its steps fold into one line.
+- **You watch less.** A chat shows your messages, the agent's questions and its results. Its steps fold into one line, and Stop ends its turn.
 - **Browser hand-off.** When an agent gets stuck on a page, it pauses there and asks. You take over the tab, then hand it back.
 
 The design was settled on a clickable prototype, kept in [`design/final-v3.html`](design/final-v3.html).
@@ -39,8 +39,9 @@ One screen, one small helper process, and adapters. There is no framework and no
 
 ```sh
 npm install
-npm test          # the contract checks and unit tests
-npm run test:full # also the long interaction probes
+npx playwright install chromium
+npm test          # unit, contract and audit checks, about half a minute
+npm run test:full # also the long interaction probes, about 3 minutes
 ```
 
 The checks drive the screen in a real browser with Playwright.

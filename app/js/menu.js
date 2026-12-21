@@ -63,7 +63,7 @@ function subMenuItems(n, which) {
     return back + SPACES.map((s, i) => (s.id === from ? "" : `<button class="cmi" role="menuitem" tabindex="-1" data-act="to" data-si="${i}"><span class="ce" aria-hidden="true">${s.emoji}</span><span>${esc(s.name)}</span></button>`)).join("");
   }
   const curF = n.t === "i" && rootOf(n.o).section === "pinned" ? rootOf(n.o).folder : null;
-  return back + SPACES.map((sp) => foldersInOrder(sp.id).filter(([f]) => f.repo).map(([f, d]) => `<button class="cmi" role="menuitem" tabindex="-1" data-act="toproj" data-fid="${f.id}"${f.id === curF ? ' aria-current="true"' : ""}><span class="ce" style="color:${f.color};padding-left:${d * 8}px">${use("i-folder", 13)}</span><span>${esc(f.name)}</span><span class="go">${sp.id !== space().id ? sp.emoji : esc(f.machine)}</span></button>`).join("")).join("");
+  return back + SPACES.map((sp) => foldersInOrder(sp.id).filter(([f]) => f.repo).map(([f, d]) => `<button class="cmi" role="menuitem" tabindex="-1" data-act="toproj" data-fid="${f.id}"${f.id === curF ? ' aria-current="true"' : ""}><span class="ce" style="color:${esc(f.color)};padding-left:${d * 8}px">${use("i-folder", 13)}</span><span>${esc(f.name)}</span><span class="go">${sp.id !== space().id ? sp.emoji : esc(f.machine)}</span></button>`).join("")).join("");
 }
 /* no separator first, last, or next to another one, in any menu */
 function tidySeps(m) {

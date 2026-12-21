@@ -1,5 +1,5 @@
 // The one-item-model probe (204 checks and a 10-seed fuzz): nesting, sections, folders and projects, drag, undo, split view, settle and restore.
-import { appUrl, outDir, launch, finish } from "./lib.js";
+import { appUrl, outDir, launch, finish, mine as myPart } from "./lib.js";
 const URL = await appUrl();
 const OUT = outDir("probe-v2");
 const res = [];
@@ -14,7 +14,9 @@ async function open(o = {}) {
   await page.goto(URL); await page.waitForTimeout(300);
   return { ctx, page };
 }
-const step = async (id, fn) => { try { await fn(); } catch (e) { ok(id, false, "threw " + e.message); } };
+const FIRST = !process.env.PART || process.env.PART.startsWith("0/");
+let shared = true; // the steps up to P53 share one page, so they stay together in the first part
+const step = async (id, fn) => { if (!/^FUZZ/.test(id) && !(shared ? FIRST : myPart())) return; try { await fn(); } catch (e) { ok(id, false, "threw " + e.message); } };
 const W = (p, ms = 250) => p.waitForTimeout(ms);
 const row = (p, id) => p.locator(`[data-row][data-id="${id}"]`);
 const attr = (p, id, a) => row(p, id).getAttribute(a).catch(() => null);
@@ -238,8 +240,8 @@ await step("back to pinned page", async () => {
   ok("P52 …also from the context menu", !(await page.locator(".pinchip").count()));
 });
 
-ok("P53 no console errors (main session)", allErrors.length === 0, allErrors.join(" | "));
-await ctx.close();
+if (FIRST) ok("P53 no console errors (main session)", allErrors.length === 0, allErrors.join(" | "));
+await ctx.close(); shared = false;
 
 // dark, narrow, reduced motion
 await step("dark", async () => {
@@ -1232,6 +1234,7 @@ await step("FUZZ reverse-path fuzz, 10 seeds × 60 actions (+ (v) main view = fr
   const KEEPGOING = !!process.env.FUZZ_CONTINUE;
   const SEEDS = [11, 22, 33, 44, 55, 66, 77, 88, 99, 110];
   for (const seed of SEEDS) {
+    if (!myPart()) continue;
     const o = await open(); const p = o.page; const rnd = mulberry(seed), pick = (a) => a[Math.floor(rnd() * a.length)];
     const e0 = allErrors.length, fails = [], log = [];
     let exp = {}, last = null;

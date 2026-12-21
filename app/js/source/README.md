@@ -16,6 +16,7 @@ Calls that change something return nothing the screen waits for. A source may an
 | `startChat({ id, agent, model, effort, machine, dir })` | A new chat. The screen makes the sidebar item first and passes its `id`; the source uses that id for the chat in every call and event. |
 | `send(chat, text)` | A plain message from you. It answers no ask. |
 | `answerAsk(chat, ask, text)` | Your answer to an ask: the suggested answer you picked, or what you typed or dictated. |
+| `stop(chat)` | Stop the agent's turn. The source says when it has, with a `chat` event. |
 | `skipAsk(chat, ask, note)` | "Skip this step" on a browser ask. `note` is what you had typed, or `""`. |
 | `takeOver({ chat, tab, ask })` | You are driving this tab; the agent leaves it alone. `ask` is the browser ask it belongs to, or `null`. |
 | `handBack({ chat, tab, ask, note })` | The tab is the agent's again. With `ask`, the hand-back also settles that ask and `note` goes with it. Without, any ask stays open, and a note you typed follows as a plain message through `send`. |
@@ -28,7 +29,7 @@ Calls that change something return nothing the screen waits for. A source may an
 
 | Event | Payload | When |
 | --- | --- | --- |
-| `chat` | `{ chat, add?, ...facts }` | A chat changed. `add` is new messages, in order. `facts` is any of the `ChatSummary` fields that changed. `status` says where its turn stands: `"working"` or `"idle"`. A chat with an open ask shows as waiting on you whatever its status. |
+| `chat` | `{ chat, add?, ...facts }` | A chat changed. `add` is new messages, in order. `facts` is any of the `ChatSummary` fields that changed. `status` says where its turn stands: `"working"`, `"idle"` or `"failed"`. A chat with an open ask shows as waiting on you whatever its status. |
 | `ask` | `{ id, chat, kind, text, options?, confirm?, tab?, page? }` | An agent needs you. See `Ask` below. |
 | `ask-resolved` | `{ ask, how }` | An ask is settled: `how` is `"answered"`, `"skipped"` or `"handed"`. The screen has already settled the ones you answered here; one settled anywhere else stops needing you. |
 
@@ -58,7 +59,7 @@ ChatSummary = { id, title, agent, model, effort, status, machine, dir, branch, c
 Chat        = ChatSummary & { msgs: [Msg], tasks: [[done, text]], asks: [Ask] }
 
 Msg = ["you", text]
-    | ["agent", html]
+    | ["agent", markdown]
     | ["meta", text]                             // a one-line result, such as "Edited 2 files"
     | ["steps", minutes, [text]]                 // the work folded into "Worked 6 min · 14 steps"
 
@@ -80,6 +81,9 @@ The desktop window will show real tabs. Until then the source draws them, throug
 ## Optional
 
 - `name`: `"demo"` turns the test hooks on (`window.__agent`, `window.__dictate`, `window.__clock`, `window.__probe`).
+- `keep`: `{ load(), save(state), clear() }`, where the layout is kept. Without it the layout lives in this window only.
+- `trim(items)`: the items to keep, without what the engine already has (messages).
+- `engine`: the engine's name, for "T3 Code isn't answering".
 - `reset()`: forget everything the source remembers in this window. "Reset the prototype" calls it.
 - `agent`: the demo's pretend agents, published as `window.__agent`. `agent.ask({ chat, kind, text, options, tab, confirm })` raises an ask and returns its id; `agent.settle(ask, how)` settles one without you.
 
