@@ -20,7 +20,7 @@ export function addFolder(id, o) { return (folders[id] = Object.assign({ id, par
 export const asks = {};
 export function mkAsk(o) {
   const id = o.id;
-  return (asks[id] = { id, seq: ++N.ask, chat: o.chat, kind: o.kind === "browser" ? "browser" : "question", confirm: !!o.confirm, text: String(o.text ?? ""), options: (Array.isArray(o.options) ? o.options : []).slice(0, 3).map(String), tab: o.tab || null, state: "pending", answer: "", draft: "", later: false });
+  return (asks[id] = { id, seq: ++N.ask, chat: o.chat, kind: o.kind === "browser" ? "browser" : "question", confirm: !!o.confirm, text: String(o.text ?? ""), options: (Array.isArray(o.options) ? o.options : []).slice(0, 9).map(String), notes: Array.isArray(o.notes) ? o.notes.slice(0, 9).map(String) : [], tab: o.tab || null, state: "pending", answer: "", draft: "", later: false });
 }
 /* an ask that needs your OK: the agent says so (confirm: true) for anything it can't take back, and anything in the browser always does. Dictated words are never sent for one by themselves */
 export const needsOK = (a) => !!a && (a.confirm || a.kind === "browser");

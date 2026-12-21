@@ -17,6 +17,7 @@ import { closePalette } from "./palette.js";
 import { openFootPop } from "./popovers.js";
 import { hideHC } from "./hovercard.js";
 import { resetState } from "./persist.js";
+import { source } from "./source/index.js";
 
 function matches(q) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean), out = [];
@@ -42,7 +43,7 @@ const CMDS = [
   { id: "library", label: "Open Library", sub: "Settled tabs and chats", icon: "i-lib", keys: "library settled restore archive", key: () => kb(KS + "L") },
   { id: "settings", label: "Settings", sub: "Appearance, settle Today after", icon: "i-gear", keys: "settings preferences appearance theme dark light settle" },
   { id: "clear", label: "Clear Today", sub: "Settle everything in Today into the Library", icon: "i-restore", keys: "clear today settle all" },
-  { id: "reset", label: "Reset the prototype", sub: "Back to how it first loaded", icon: "i-reload", keys: "reset prototype start over demo seed" },
+  { id: "reset", label: source.lazy ? "Reset the layout" : "Reset the prototype", sub: source.lazy ? "Spaces, folders and pins start over. Your chats stay in T3 Code" : "Back to how it first loaded", icon: "i-reload", keys: "reset prototype start over demo seed" },
 ];
 function settledMatches(q) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);

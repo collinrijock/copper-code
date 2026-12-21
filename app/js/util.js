@@ -14,3 +14,5 @@ export function cap(s) { s = s.trim(); return s.charAt(0).toUpperCase() + s.slic
 export const slug = (s) => s.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-+|-+$/g, "") || "project";
 export const short = (s, n = 26) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 export const fmt = (x) => esc(x).replace(/`([^`]+)`/g, "<code>$1</code>");
+/* a path in your home folder the short way: ~/src/app */
+export const tilde = (p) => String(p).replace(/^\/(?:home|Users)\/[^/]+(?=\/|$)/, "~");

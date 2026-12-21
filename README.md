@@ -2,7 +2,7 @@
 
 Browser tabs and coding-agent chats in one quiet sidebar.
 
-> **Status: early.** Today this repo runs the full design against built-in sample data. Real chats, the desktop window and the agent tools are being added in the stages listed under [Roadmap](#roadmap).
+> **Status: early.** Real chats from your T3 Code server work today: read, start, send, answer questions and stop. Web pages still open in your own browser. The desktop window and the agent tools are next, in the stages listed under [Roadmap](#roadmap).
 
 Copper Code is **unofficial**. It is not affiliated with, endorsed by or maintained by T3 Tools, Inc. It contains no T3 Code source. It uses a T3 Code server you already run as its engine, through the interface that server offers to outside programs.
 
@@ -31,6 +31,16 @@ npm start
 
 Then open `http://127.0.0.1:4317`. It starts with sample data and pretend agents, so you can try everything without an engine.
 
+## Connect your T3 Code
+
+1. Start T3 Code (0.1.16 or later).
+2. In Copper Code, open Settings, check the address under **T3 Code**, and press **Connect**.
+3. T3 Code asks you to approve Copper Code. Choose **Full access**, so replies and Stop work in every chat.
+
+Your chats stay in T3 Code. Copper Code keeps only your layout and the sign-in, in `~/.copper-code`, readable only by you. A sign-in lasts 30 days. End it any time from Settings here, or in T3 Code under **Settings → Sharing & access**.
+
+T3 Code on another machine needs an `https` address. What doesn't work yet: approving a permission request (the chat links you to T3 Code for that), and messages older than the last hundred or so steps.
+
 ## How it's built
 
 One screen, one small helper process, and adapters. There is no framework and no build step. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
@@ -48,8 +58,8 @@ The checks drive the screen in a real browser with Playwright.
 
 ## Roadmap
 
-1. **Repo and screen** (this stage): the design split into plain files behind a data seam, with its checks.
-2. **Real chats**: list, open, start, send and answer questions on a T3 Code server.
+1. **Repo and screen** (done): the design split into plain files behind a data seam, with its checks.
+2. **Real chats** (done): list, open, start, send, stop and answer questions on a T3 Code server.
 3. **The app window**: a desktop shell with real page tabs.
 4. **Agents reach you, and drive tabs**: an "ask the person" tool and browser tools for agents.
 5. **Voice and packaging**.

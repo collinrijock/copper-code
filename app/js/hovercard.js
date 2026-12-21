@@ -1,5 +1,5 @@
 // The hover card, on mouse hover and keyboard focus.
-import { esc, plural, use } from "./util.js";
+import { esc, plural, tilde, use } from "./util.js";
 import { AG, LOAD } from "./catalog.js";
 import { col, field, hc, palwrap, rowHosts } from "./dom.js";
 import { folders, isChat, items, S, SPACES, spIdx, stat } from "./store.js";
@@ -18,7 +18,7 @@ function hcHTML(el) {
   if (el.dataset.folder) {
     const f = folders[el.dataset.folder], b = boundFolder(f.id), st = folderStats(f), def = SPACES[spIdx(f.space)]?.def === f.id;
     return `<div class="hc-t">${esc(f.name)}</div>
-      <div class="hc-k"><span class="lab">Repo</span>${b ? esc(b.repo) : "None yet"}${b && b !== f ? ` <span class="m">· from ${esc(b.name)}</span>` : ""}</div>
+      <div class="hc-k"><span class="lab">Repo</span>${b ? esc(tilde(b.repo)) : "None yet"}${b && b !== f ? ` <span class="m">· from ${esc(b.name)}</span>` : ""}</div>
       <div class="hc-k"><span class="lab">Machine</span>${b ? `${esc(b.machine)} <span class="m">· ${LOAD[b.machine].load}% load</span>` : "—"}</div>
       <div class="hc-s">${plural(st.chats, "chat")} · ${plural(st.pages, "bookmark")}<span class="m">${def ? "Space default" : "⋯ to change"}</span></div>`;
   }
@@ -27,10 +27,10 @@ function hcHTML(el) {
   if (isChat(it)) {
     const a = AG[it.agent];
     return `<div class="hc-t">${esc(it.title)}</div>
-      <div class="hc-k">${use(a.icon, 13)}${esc(a.name)} <span class="m">${esc(a.ver)} · ${esc(it.model)}</span></div>
+      <div class="hc-k">${use(a.icon, 13)}${esc(a.name)} <span class="m">${a.ver ? `${esc(a.ver)} · ` : ""}${esc(it.model)}</span></div>
       <div class="hc-k"><span class="lab">Project</span>${esc(projName(it))} <span class="m">· ${esc(it.machine)}</span></div>
       ${par ? `<div class="hc-k"><span class="lab">Under</span><span class="m" style="color:var(--ink)">${esc(par.title)}</span></div>` : ""}
-      <div class="hc-s"${it.status === "waiting" || it.choosing ? ' style="color:var(--wait-ink);font-weight:600"' : ""}><i class="sdot ${it.status}"></i>${stat(it)}<span class="m" style="font-weight:450">${it.ctx}% context</span></div>${life}`;
+      <div class="hc-s"${it.status === "waiting" || it.choosing ? ' style="color:var(--wait-ink);font-weight:600"' : ""}><i class="sdot ${it.status}"></i>${stat(it)}<span class="m" style="font-weight:450">${it.ctx == null ? "" : `${it.ctx}% context`}</span></div>${life}`;
   }
   return `<div class="hc-t">${esc(it.title)}</div>
     <div class="hc-k"><span class="m">${esc(it.blank ? "Empty tab" : it.url)}</span></div>

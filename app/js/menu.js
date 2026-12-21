@@ -20,7 +20,7 @@ import { cardClose } from "./ask-card.js";
 
 export let menuEl = null;
 let menuFor = null;
-function linkFor(it) { return isChat(it) ? `copper://chat/${it.id}` : (/^localhost/.test(it.url) ? "http://" : "https://") + it.url; }
+function linkFor(it) { return isChat(it) ? it.link || `copper://chat/${it.id}` : (/^localhost/.test(it.url) ? "http://" : "https://") + it.url; }
 function copyLink(id) {
   const it = items[id]; if (!it) return;
   const link = linkFor(it);

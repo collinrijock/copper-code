@@ -18,6 +18,8 @@ import { hintPaint, renderDock, replyEl, sizeReply } from "./ask-card.js";
 import { CD, cdAway, D, dictStop, pttKey } from "./voice.js";
 import { placeDock } from "./dock.js";
 import { saveSoon } from "./persist.js";
+import { openChat } from "./sync.js";
+import { source } from "./source/index.js";
 
 /* "Waits for ⏎" only says something when dictated replies can send themselves; by default every reply waits for ⏎ */
 export const okBadge = (a) => (needsOK(a) && (a.kind !== "browser" || S.autoSend) ? ` <span class="ak-ok" title="Nothing you dictate is sent for this one until you press ⏎">${a.kind === "browser" ? "Waits for ⏎" : "Needs your OK"}</span>` : "");
@@ -39,7 +41,7 @@ const pendingHTML = (t) => pendingOf(t.id).map(blockHTML).join("");
 function msgHTML(m, t, fresh) {
   const [who, text, kind] = m;
   if (who === "steps") return `<div class="m-steps${fresh ? " m-new" : ""}"><button type="button" data-steps-toggle aria-expanded="${!!t.showSteps}">${use("i-car", 12)}Worked ${text} min · ${plural(kind.length, "step")}</button><ol class="steps" aria-label="Steps"${t.showSteps ? "" : " hidden"}>${kind.map(stepHTML).join("")}</ol></div>`;
-  if (kind === "qa") { const a = asks[m[3]]; return `<div class="m-qa${fresh ? " m-new" : ""}">${a ? `<div class="qa-q">${use(AG[t.agent].icon, 12)}<span>${esc(AG[t.agent].short)} asked: ${fmt(a.text)}</span></div>` : ""}<div data-msg class="m-you" aria-label="You: ${esc(text)}">${esc(text)}</div></div>`; }
+  if (kind === "qa") { const a = asks[m[3]] || (m[4] ? { text: m[4] } : null); return `<div class="m-qa${fresh ? " m-new" : ""}">${a ? `<div class="qa-q">${use(AG[t.agent].icon, 12)}<span>${esc(AG[t.agent].short)} asked: ${fmt(a.text)}</span></div>` : ""}<div data-msg class="m-you" aria-label="You: ${esc(text)}">${esc(text)}</div></div>`; }
   if (who === "meta") return `<div class="m-meta"${fresh ? ' style="animation:rise .22s var(--ease)"' : ""}>${use("i-check", 13)}${esc(text)}</div>`;
   const body = who === "you" ? esc(text) : md(text);
   return `<div data-msg class="m-${who}${who === "agent" ? " md" : ""}${fresh ? " m-new" : ""}"${who === "you" ? ' aria-label="You: ' + esc(text) + '"' : ""}>${body}</div>`;
@@ -48,9 +50,10 @@ function workHTML(t) { return t.status === "working" ? `<div class="m-meta m-wor
 function hdSubHTML(t) {
   const a = AG[t.agent], st = t.status, b = (k, lab, inner, cls = "") => `<button data-dk="${k}"${cls ? ` class="${cls}"` : ""} aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(lab)}. Open details">${inner}</button>`;
   const dot = '<i aria-hidden="true">·</i>', pj = projName(t);
-  return [b("agent", `Agent: ${a.name} ${a.ver}`, `${use(a.icon, 12)}${esc(a.short)}`), b("model", `Model: ${t.model}, ${t.effort} effort`, esc(t.model)), b("machine", `Project ${pj} on ${t.machine}`, `${use("i-folder", 12)}${esc(pj)} · ${esc(t.machine)}`, "pj"), b("context", `Context: ${t.ctx}% used`, `${t.ctx}% context`), b("status", `Status: ${stat(t)}`, `${st !== "idle" ? `<i class="sdot ${st}" aria-hidden="true"></i>` : ""}${stat(t)}`, st === "waiting" || t.choosing ? "need" : "")].join(dot);
+  return [b("agent", `Agent: ${a.name} ${a.ver}`, `${use(a.icon, 12)}${esc(a.short)}`), b("model", modelWords(t), esc(t.model)), b("machine", `Project ${pj} on ${t.machine}`, `${use("i-folder", 12)}${esc(pj)} · ${esc(t.machine)}`, "pj"), t.ctx == null ? "" : b("context", `Context: ${t.ctx}% used`, `${t.ctx}% context`), b("status", `Status: ${stat(t)}`, `${st !== "idle" ? `<i class="sdot ${st}" aria-hidden="true"></i>` : ""}${stat(t)}`, st === "waiting" || t.choosing ? "need" : "")].filter(Boolean).join(dot);
 }
-function mdlHTML(t) { return `${esc(t.model)}<span class="eff">· ${esc(t.effort)}</span>${use("i-chevd", 10)}`; }
+const modelWords = (t) => `Model: ${t.model}${t.effort ? `, ${t.effort} effort` : ""}`;
+function mdlHTML(t) { return `<span class="mn">${esc(t.model)}</span>${t.effort ? `<span class="eff">· ${esc(t.effort)}</span>` : ""}${use("i-chevd", 10)}`; }
 function crumbHTML(t) {
   const p = items[t.parent]; if (!LIVE(p)) return "";
   return `<button class="crumb" data-openid="${p.id}" aria-label="${isChat(p) ? "Follow-up to" : "About"} ${esc(p.title)}">${isChat(p) ? use(AG[p.agent].icon, 12) : favInner(p, 13)}<span>${isChat(p) ? "Follow-up to" : "About"} ${esc(p.title)}</span></button>`;
@@ -65,10 +68,10 @@ export function chatView(t, page, host = main, solo = false) {
         ${pg ? `<button class="tabchip" data-opentab="${pg.id}" aria-label="Show ${own ? `this chat's ${n === 1 ? "tab" : n + " tabs"}` : "the page it's about"}: ${esc(pg.title)}">${favHTML(pg, 14)}${own ? `${n} tab${n === 1 ? "" : "s"}` : "Page"}</button>` : ""}
       </div>
       <div class="hd-sub" role="group" aria-label="Chat summary">${hdSubHTML(t)}</div></div>
-      <div class="convo" id="convo" role="log" aria-label="Messages"><div class="in">${t.msgs.map((m) => msgHTML(m, t)).join("")}${t.choosing ? chooserHTML(t) : ""}${pendingHTML(t)}${workHTML(t)}</div></div>
+      <div class="convo" id="convo" role="log" aria-label="Messages"><div class="in">${t.msgs.map((m) => msgHTML(m, t)).join("")}${source.lazy && t.fixed && !t.synced && !t.msgs.length ? `<div class="m-meta m-load">Loading…</div>` : ""}${t.choosing ? chooserHTML(t) : ""}${pendingHTML(t)}${workHTML(t)}</div></div>
       <div class="cmpwrap"><div class="plain" id="plain" hidden></div><form class="cmp" id="cmp">
         <textarea data-composer data-for="${t.id}" data-hk="c:${t.id}" rows="1" aria-describedby="plain" aria-label="Reply to ${esc(a.short)}" placeholder="Reply to ${esc(a.short)}"></textarea>
-        <button type="button" class="mdl" id="mdl" aria-haspopup="dialog" aria-expanded="false" aria-label="Model: ${esc(t.model)}, ${esc(t.effort)} effort">${mdlHTML(t)}</button>
+        <button type="button" class="mdl" id="mdl" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(modelWords(t))}">${mdlHTML(t)}</button>
         <button type="button" class="stop" data-stop aria-label="Stop ${esc(a.short)}" title="Stop ${esc(a.short)}"${t.status === "working" ? "" : " hidden"}><i aria-hidden="true"></i></button>
         <button type="submit" class="send" aria-label="Send" disabled>${use("i-up", 15)}</button>
       </form></div>
@@ -80,6 +83,7 @@ export function chatView(t, page, host = main, solo = false) {
   blocksReady(t);
   const c = $("#convo"); c.scrollTop = c.scrollHeight; cvEnd = true;
   cvSize.disconnect(); cvSize.observe(c);
+  openChat(t);
 }
 /* the composer sends plain messages only. While this chat has open asks a quiet line by it says so; they are answered in their own blocks */
 function syncPlain(t) {
@@ -99,22 +103,39 @@ export function updateChrome(t) {
   if (threadOfCur() !== t) return;
   const hs = $(".hd-sub", main); if (hs) hs.innerHTML = hdSubHTML(t);
   popFollow();
-  const mb = $("#mdl", main); if (mb) { mb.innerHTML = mdlHTML(t); mb.setAttribute("aria-label", `Model: ${t.model}, ${t.effort} effort`); }
+  const mb = $("#mdl", main); if (mb) { mb.innerHTML = mdlHTML(t); mb.setAttribute("aria-label", modelWords(t)); }
   const ta = $("[data-composer]", main); if (ta) { ta.placeholder = ta.ariaLabel = `Reply to ${AG[t.agent].short}`; }
   const sp = $("[data-stop]", main); if (sp) sp.hidden = t.status !== "working";
   const tt = $("[data-thread-title] .tt", main); if (tt) tt.textContent = t.title;
 }
 /* the source says a chat changed: new messages, where its turn stands, anything else it knows of the chat.
    A chat with an open ask is waiting on you whatever its turn is doing, and a closed chat keeps up without a redraw */
-export function chatChanged({ chat, add = [], ...facts }) {
+export function chatChanged({ chat, add = [], msgs, ...facts }) {
   const t = items[chat]; if (!isChat(t)) return;
+  if (msgs) syncMsgs(t, msgs);
   t.msgs.push(...add);
   if (facts.status) facts.status = pendingOf(t.id).length ? "waiting" : facts.status;
   Object.assign(t, facts);
   if (!LIVE(t)) { saveSoon(); return; }
-  if (facts.status) touch(t);
+  if (facts.status && !facts.lastActive) touch(t);
   add.forEach((m) => appendMsg(t, m));
   if (Object.keys(facts).length) refreshStatus(t); else saveSoon();
+}
+/* the whole chat as the engine has it now. Only what differs is drawn again, from the first message that changed; one you just sent stays at the end until the engine has it too */
+function syncMsgs(t, list) {
+  const mine = t.msgs.slice(t.synced || 0).filter((m) => m[0] === "you"), fresh = list.slice(t.synced || 0), left = mine.filter((m) => !fresh.some((x) => x[0] === "you" && x[1] === m[1]));
+  const next = [...list, ...left], was = t.msgs; let i = 0;
+  while (i < next.length && i < was.length && JSON.stringify(next[i].slice(0, 3)) === JSON.stringify(was[i].slice(0, 3))) i++;
+  t.msgs = next; t.synced = list.length;
+  if (threadOfCur() !== t || (i === next.length && i === was.length && !$(".m-load", main))) return;
+  const box = $("#convo .in", main), c = $("#convo", main); if (!box) return;
+  const stick = c.scrollHeight - c.scrollTop - c.clientHeight < 40;
+  $(".m-load", box)?.remove();
+  const drawn = [...box.children].filter((e) => !e.matches("[data-chooser], [data-askp], .m-work"));
+  drawn.slice(i).forEach((e) => e.remove());
+  const at = $("[data-chooser], [data-askp], .m-work", box), html = next.slice(i).map((m, k) => msgHTML(m, t, was.length > 0 && i + k >= was.length)).join("");
+  if (at) at.insertAdjacentHTML("beforebegin", html); else box.insertAdjacentHTML("beforeend", html);
+  if (stick || !was.length) { c.scrollTop = c.scrollHeight; cvEnd = true; }
 }
 export function appendMsg(t, m) {
   if (threadOfCur() !== t) return;

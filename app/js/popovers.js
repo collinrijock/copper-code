@@ -4,7 +4,7 @@ import { AKS, kb, KS } from "./platform.js";
 import { AG, LOAD, MACHINES } from "./catalog.js";
 import { announce, col, main, tree } from "./dom.js";
 import { folders, isChat, items, S, space, SPACES, spIdx } from "./store.js";
-import { boundFolder, foldersInOrder } from "./projects.js";
+import { boundFolder, foldersInOrder, projName } from "./projects.js";
 import { snapshot } from "./undo.js";
 import { navItems, renderCol } from "./sidebar.js";
 import { ensureCol } from "./layout.js";
@@ -23,6 +23,7 @@ import { folderPopHTML } from "./popover-folder.js";
 import { hideHC } from "./hovercard.js";
 import { closeMenu } from "./menu.js";
 import { cardClose, hintPaint } from "./ask-card.js";
+import { source } from "./source/index.js";
 import { cdStop, PTT_DEF, REC, recOff, recSet, setDemo, setPtt } from "./voice.js";
 
 export let popEl = null, popTrigger = null, popName = null, popSub = null;
@@ -77,6 +78,8 @@ export function hidePop(restore = true) {
   popEl = popTrigger = popName = popSub = popDk = null;
   if (wasNS) document.body.dataset.wash = space().wash || space().id;
 }
+/* an effort the chosen model does not have goes back to one it does */
+function fitEffort(t) { const l = AG[t.agent].efforts?.[t.model]; if (AG[t.agent].efforts && !l?.includes(t.effort)) t.effort = l ? (l.includes("medium") ? "medium" : l[0]) : ""; }
 export function focusDetail(k) {
   if (!popEl) return;
   const el = k === "context" ? $("#d-ctx", popEl) : $(`[data-sub="${k}"]`, popEl);
@@ -88,7 +91,7 @@ function subHTML(k, t) {
   if (k === "model") return back + modelHTML(t);
   if (k === "project") {
     const rows = SPACES.flatMap((sp) => foldersInOrder(sp.id).filter(([f]) => f.repo).map(([f]) => `<button class="mi" data-setproj="${f.id}" aria-pressed="${t.proj === f.id}"><span class="fic" style="color:${esc(f.color)}">${use("i-folder", 14)}</span><span>${esc(f.name)}</span><span class="m">${sp.id !== space().id ? sp.emoji + " " : ""}${esc(f.machine)}</span>${t.proj === f.id ? `<span class="chk">${use("i-check", 13)}</span>` : ""}</button>`)).join("");
-    return back + `<div class="grp" style="border:0;padding:0 6px 8px">${rows}</div><div class="sub2" style="margin:0 16px 12px">Moves the chat into that project's folder. Its next turn runs there.</div>`;
+    return back + `<div class="grp" style="border:0;padding:0 6px 8px">${rows}</div><div class="sub2" style="margin:0 16px 12px">${t.fixed ? `Files the chat in that folder. It keeps running in ${esc(projName(t))}.` : "Moves the chat into that project's folder. Its next turn runs there."}</div>`;
   }
   if (k === "machine") return back + `<div class="grp" style="border:0;padding:0 6px 8px">${MACHINES.map((m) => `<button class="mi" data-setmach="${esc(m)}" aria-pressed="${m === t.machine}"><span>${esc(m)}</span><span class="m" style="margin-left:auto">${LOAD[m].load}% load</span><span class="chk" style="margin-left:0;width:13px">${m === t.machine ? use("i-check", 13) : ""}</span></button>`).join("")}</div><div class="sub2" style="margin:0 16px 12px">Just this chat. Change a whole project from its folder's ⋯.</div>`;
   return back + `<div class="grp" style="border:0;padding:0 6px 8px">${Object.entries(AG).map(([key, a]) => `<button class="mi" data-setagent="${key}" aria-pressed="${key === t.agent}">${use(a.icon, 13)}<span>${esc(a.name)}</span><span class="m">${esc(a.ver)}</span>${key === t.agent ? `<span class="chk">${use("i-check", 13)}</span>` : ""}</button>`).join("")}</div><div class="sub2" style="margin:0 16px 12px">Hands the chat to another harness with its history.</div>`;
@@ -139,13 +142,13 @@ function popClick(e) {
   const sb = e.target.closest("[data-subback]"); if (sb) { backToDetails(popSub); return; }
   const tk = e.target.closest("[data-task]"); if (tk) { toggleTask(tk); return; }
   const m = e.target.closest("[data-model]");
-  if (m && t) { t.model = m.dataset.model; updateChrome(t); if (popName === "details") backToDetails("model"); else { popEl.innerHTML = modelHTML(t); $(`[data-model="${CSS.escape(t.model)}"]`, popEl)?.focus(); } announce(`Model: ${t.model}`); return; }
+  if (m && t) { t.model = m.dataset.model; fitEffort(t); source.configure?.(t.id); updateChrome(t); if (popName === "details") backToDetails("model"); else { popEl.innerHTML = modelHTML(t); $(`[data-model="${CSS.escape(t.model)}"]`, popEl)?.focus(); } announce(`Model: ${t.model}`); return; }
   const ef = e.target.closest("[data-effort]");
-  if (ef && t) { t.effort = ef.dataset.effort; updateChrome(t); popEl.innerHTML = popName === "details" ? subHTML("model", t) : modelHTML(t); $(`[data-effort="${t.effort}"]`, popEl)?.focus(); announce(`${t.effort} effort`); return; }
+  if (ef && t) { t.effort = ef.dataset.effort; source.configure?.(t.id); updateChrome(t); popEl.innerHTML = popName === "details" ? subHTML("model", t) : modelHTML(t); $(`[data-effort="${t.effort}"]`, popEl)?.focus(); announce(`${t.effort} effort`); return; }
   const sm = e.target.closest("[data-setmach]"); if (sm && t) { t.machine = sm.dataset.setmach; updateChrome(t); renderCol(); backToDetails("machine"); announce(`Machine: ${t.machine}`); return; }
   const sp = e.target.closest("[data-setproj]"); if (sp && t) { hidePop(false); moveToProject(t.id, sp.dataset.setproj); return; }
   const sa = e.target.closest("[data-setagent]");
-  if (sa && t) { if (t.agent !== sa.dataset.setagent) { t.agent = sa.dataset.setagent; t.model = AG[t.agent].models[0]; } updateChrome(t); renderCol(); backToDetails("agent"); announce(`Agent: ${AG[t.agent].name}`); return; }
+  if (sa && t) { if (t.agent !== sa.dataset.setagent) { t.agent = sa.dataset.setagent; t.model = AG[t.agent].models[0]; fitEffort(t); source.configure?.(t.id); } updateChrome(t); renderCol(); backToDetails("agent"); announce(`Agent: ${AG[t.agent].name}`); return; }
   const th = e.target.closest("[data-theme-set]"); if (th) { setTheme(th.dataset.themeSet); popEl.innerHTML = settingsHTML(); $(`[data-theme-set="${th.dataset.themeSet}"]`, popEl).focus(); return; }
   const au = e.target.closest("[data-autosend]"); if (au) { S.autoSend = +au.dataset.autosend; try { localStorage.setItem("cc-autosend", S.autoSend); } catch (e) {} if (!S.autoSend) cdStop(); popEl.innerHTML = settingsHTML(); $(`[data-autosend="${S.autoSend}"]`, popEl).focus(); hintPaint(); if (t) syncBlocks(t); announce(S.autoSend ? "Dictated replies send after 3 seconds" : "Dictated replies wait for Enter"); return; }
   if (e.target.closest("[data-ptt-change]")) { recSet(!REC); return; }

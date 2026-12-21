@@ -1,5 +1,5 @@
 // The composer, and the project chooser a chat started in Today shows on its first send.
-import { $, $$, cap, esc, use } from "./util.js";
+import { $, $$, cap, esc, tilde, use } from "./util.js";
 import { AG } from "./catalog.js";
 import { announce, main } from "./dom.js";
 import { asks, folders, items, S, space } from "./store.js";
@@ -17,14 +17,15 @@ import { source } from "./source/index.js";
 import { tap } from "./tap.js";
 
 function projChoices() {
-  const sp = space(), out = foldersInOrder(sp.id).filter(([f]) => f.repo).map(([f]) => ({ id: f.id, name: f.name, sub: `${f.repo} · ${f.machine}`, def: sp.def === f.id, color: f.color }));
+  const sp = space(), out = foldersInOrder(sp.id).filter(([f]) => f.repo).map(([f]) => ({ id: f.id, name: f.name, sub: `${tilde(f.repo)} · ${f.machine}`, def: sp.def === f.id, color: f.color }));
+  for (const p of source.projects || []) if (!Object.values(folders).some((f) => f.repo === p.dir)) out.push({ id: "dir:" + p.dir, name: p.name, sub: tilde(p.dir) }); // the engine's other projects: choosing one gives it a folder
   out.push({ id: "none", name: "No project", sub: "answers here, no files" });
   return out;
 }
 export function chooserHTML(t) {
   const opts = projChoices(), sel = t.choosing.sel, sn = opts.find((o) => o.id === sel)?.name || "No project";
   return `<div class="chooser" data-chooser role="group" aria-labelledby="chq">
-    <div class="chq" id="chq">Which project should this chat run in?<span>It started in Today, so it has no repo yet. You can change this later by dragging it into a folder.</span></div>
+    <div class="chq" id="chq">Which project should this chat run in?<span>${source.lazy ? "It starts there with your first message, and stays there." : "It started in Today, so it has no repo yet. You can change this later by dragging it into a folder."}</span></div>
     <div class="chopts" role="radiogroup" aria-labelledby="chq">${opts.map((o) => `<button class="chp" role="radio" data-chp="${o.id}" aria-checked="${o.id === sel}" tabindex="${o.id === sel ? 0 : -1}">${o.color ? `<span class="fic" style="color:${esc(o.color)}">${use("i-folder", 15)}</span>` : `<span class="fic">${use("i-globe", 15)}</span>`}<span class="cn">${esc(o.name)}</span>${o.def ? `<span class="def">Space default</span>` : ""}<span class="m">${esc(o.sub)}</span></button>`).join("")}</div>
     <div class="chacts"><button class="btn" data-chgo>${sel === "none" ? "Run without a project" : `Run in ${esc(sn)}`}</button><span class="hint">↑↓ choose · ⏎ run</span></div></div>`;
 }
@@ -51,6 +52,7 @@ export const send = tap("send", function (t, text) {
     return;
   }
   if (t.choosing) { appendMsg(t, t.msgs[t.msgs.length - 1]); return; }
+  if (source.lazy) t.fixed = t.loaded = true;
   t.status = pendingOf(t.id).length ? "waiting" : "working";
   appendMsg(t, t.msgs[t.msgs.length - 1]); refreshStatus(t);
   source.send(t.id, text);
@@ -65,15 +67,17 @@ export function setChoice(t, id) {
   t.choosing.sel = id;
   const box = $("[data-chooser]", main); if (!box) return;
   $$(".chp", box).forEach((b) => { const on = b.dataset.chp === id; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; if (on) b.focus({ preventScroll: true }); });
-  $("[data-chgo]", box).textContent = id === "none" ? "Run without a project" : `Run in ${folders[id].name}`;
+  $("[data-chgo]", box).textContent = id === "none" ? "Run without a project" : `Run in ${projChoices().find((o) => o.id === id)?.name}`;
 }
 export function chooseProject(t, fid, { quiet = false } = {}) {
   if (!t.choosing) return;
   const said = t.msgs.filter((m) => m[0] === "you" && m[2] !== "qa").map((m) => m[1]); // what you wrote while it had nowhere to run reaches the agent now
   t.choosing = null;
-  if (fid === "none") { t.proj = "none"; t.dir = ""; } else if (fid !== t.proj || !t.dir) bindChat(t, fid);
-  const f = folders[fid];
-  t.msgs.push(["meta", f ? `Runs in ${f.name} on ${f.machine}` : "No project · answers here, no files"]);
+  const pj = (source.projects || []).find((x) => "dir:" + x.dir === fid); // one of the engine's projects with no folder here
+  if (pj) { t.dir = pj.dir; t.project = pj.name; } else if (fid === "none") { t.proj = "none"; t.dir = ""; } else if (fid !== t.proj || !t.dir) bindChat(t, fid);
+  const f = folders[fid] || (pj && { name: pj.name, machine: t.machine });
+  if (!source.lazy) t.msgs.push(["meta", f ? `Runs in ${f.name} on ${f.machine}` : "No project · answers here, no files"]);
+  if (source.lazy) t.fixed = t.loaded = true;
   t.status = pendingOf(t.id).length ? "waiting" : "working";
   if (threadOfCur() === t && !quiet) { renderMain(); $("[data-composer]", main)?.focus(); }
   else if (threadOfCur() === t) renderMain();

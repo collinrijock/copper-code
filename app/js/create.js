@@ -62,12 +62,13 @@ export const COLORS = ["#c26a3a", "#2f7de1", "#3aa76d", "#6a5acd", "#c2506e", "#
 function endAddProject(name) {
   const sp = space(); S.adding = null; name = (name || "").trim();
   if (!name) { renderCol(); const b = $("[data-addproject]", tree); if (b) { roving(); b.tabIndex = 0; b.focus(); } return; }
-  const f = addFolder("f" + ++S.seq, { space: sp.id, name, color: COLORS[Object.keys(folders).length % COLORS.length], repo: "~/src/" + slug(name), machine: HERE });
+  const pj = source.projects?.find((p) => [p.name, p.dir].some((x) => x.toLowerCase() === name.toLowerCase())); // one the engine already has, by name or path
+  const f = addFolder("f" + ++S.seq, { space: sp.id, name: pj?.name || name, color: COLORS[Object.keys(folders).length % COLORS.length], repo: pj?.dir || "~/src/" + slug(name), machine: HERE });
   moveFolder(f.id, `p:${sp.id}:`, Infinity);
   if (!sp.def) sp.def = f.id;
   renderCol();
   const el = tree.querySelector(`[data-folder="${f.id}"]`); if (el) { navItems().forEach((x) => (x.tabIndex = -1)); el.tabIndex = 0; el.focus(); }
-  announce(`Added project ${name}, bound to ~/src/${slug(name)} on ${HERE}.`);
+  announce(`Added project ${name}, bound to ${f.repo} on ${HERE}.`);
 }
 function endRename(v, focus = true) {
   const f = folders[S.renaming]; S.renaming = null;

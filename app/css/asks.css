@@ -188,3 +188,14 @@ main:not(.narrow) .tv.split:has(.hb) .m-askp[data-driven] { padding-bottom: 11px
 .bootfail { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
 .bootfail b { display: block; font-size: 15px; font-weight: 600; margin-bottom: 4px; }
 .bootfail p { color: var(--mut); max-width: 340px; line-height: 1.5; margin-bottom: 14px; }
+
+/* a page a real chat opened, until the app window has real tabs */
+.extpage { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink); background: var(--paper); }
+.extpage b { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; } .extpage p { margin: 4px 0 14px; color: var(--mut); overflow-wrap: anywhere; }
+.extpage .btn { display: inline-flex; text-decoration: none; }
+#awaybar { position: fixed; top: 10px; left: calc(50vw + var(--colw) / 2); transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 8px; min-height: 34px; max-width: calc(100vw - 24px); padding: 6px 14px; border-radius: 17px; background: var(--pop); color: var(--ink); box-shadow: var(--shadow); font-size: 12.5px; }
+#awaybar button { font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--hl); white-space: nowrap; }
+.t3row { display: flex; gap: 6px; } .t3row input { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line2); outline: none; } .t3row input:focus { box-shadow: inset 0 0 0 2px var(--focus); }
+.swrow .rs { flex: none; height: 26px; padding: 0 9px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--line2); color: var(--ink2); font-size: 11.5px; font-weight: 550; } .swrow .rs:hover { background: var(--hl); color: var(--ink); }
+.chopts { max-height: 320px; overflow-y: auto; }
+.mdl .mn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

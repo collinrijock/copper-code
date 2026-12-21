@@ -1,4 +1,4 @@
-// npm test: the helper's unit tests, the 59 contract checks, the seam checks and the audit checks. npm run test:full adds the two probes (the asks one in both auto-send modes) and the repros.
+// npm test: the helper's unit tests, the 59 contract checks, the seam, audit and T3 checks. npm run test:full adds the two probes (the asks one in both auto-send modes) and the repros.
 // One helper on a free port serves every suite. The long probes run in parts, and everything runs side by side, up to JOBS at once. Exits non-zero if any suite fails.
 import { spawn } from "node:child_process";
 import os from "node:os";
@@ -15,6 +15,7 @@ const suites = [
   ["contract", ["contract.js"]],
   ["seam", ["seam.js"]],
   ["audit", ["audit.js"]],
+  ["t3", ["t3.js"]],
   ...(full ? [
     ["probe-asks never", ["probe-asks.js"], { AUTOSEND: "never" }, 10, 545],
     ["probe-asks 3s", ["probe-asks.js"], { AUTOSEND: "3s" }, 10, 545],

@@ -1,5 +1,8 @@
 // Settings: appearance, when Today settles, and voice.
-import { esc } from "./util.js";
+import { $, esc, host } from "./util.js";
+import { popEl, popName, showPop } from "./popovers.js";
+import { connect, disconnect, whereT3 } from "./source/t3.js";
+import { source } from "./source/index.js";
 import { MAC } from "./platform.js";
 import { announce } from "./dom.js";
 import { S, SETTLE_OPTS } from "./store.js";
@@ -19,7 +22,7 @@ export function setSettle(k) {
 }
 export function settingsHTML() {
   const p = themePref();
-  return `<div class="hd"><b>Settings</b><span>Copper Code</span></div>
+  return `<div class="hd"><b>Settings</b><span>Copper Code</span></div>${engineHTML()}
   <div class="grp" style="padding:10px 16px 14px"><div id="appl" class="slab">Appearance</div>
   <div class="seg" role="radiogroup" aria-labelledby="appl">${[["light", "Light"], ["dark", "Dark"], ["auto", "Auto"]].map(([k, l]) => `<button role="radio" data-theme-set="${k}" aria-checked="${p === k}">${l}</button>`).join("")}</div>
   <div class="sub2" style="margin:7px 0 0">${p === "auto" ? `Auto follows your system, now ${document.documentElement.dataset.theme}.` : "Auto follows your system."}</div></div>
@@ -36,6 +39,37 @@ export function settingsHTML() {
   <div class="sub2" id="demod" style="margin:7px 0 0">${S.demoVoice ? `On: the mic types sample words instead of listening, marked “demo voice”. They never send by themselves.` : `Off: with no microphone, nothing is typed for you. Turn it on to try dictation with sample words.`}</div></div>`;
 }
 
+/* where the chats come from: the sample, or your T3 Code. Shown only when there is a helper that can connect */
+let found = null, said = "", busy = false;
+const helper = () => "helper" in document.documentElement.dataset;
+function engineHTML() {
+  if (!helper()) return "";
+  const t3 = source.name === "t3";
+  return `<div class="grp" style="padding:10px 16px 14px"><div class="slab">T3 Code</div>${t3
+    ? `<div class="swrow"><span class="sub2" style="margin:0">Connected to ${esc(host(source.url))}</span><button type="button" class="rs" data-t3-off>Disconnect</button></div>`
+    : `<div class="t3row"><input id="t3url" type="text" inputmode="url" aria-label="T3 Code address" placeholder="http://127.0.0.1:3773" value="${esc(found ?? "")}" autocomplete="off" spellcheck="false"><button type="button" class="btn" data-t3-on${busy ? " disabled" : ""}>${busy ? "Connecting…" : "Connect"}</button></div>
+  <div class="sub2" role="status" style="margin:7px 0 0">${esc(said) || "These are sample chats. Connect to see your own: T3 Code asks you to approve it. Choose Full access, so replies and Stop work in every chat."}</div>`}</div>`;
+}
+const redraw = () => { if (popName === "settings") popEl.innerHTML = settingsHTML(); };
+async function connectT3() {
+  found = $("#t3url", popEl).value.trim(); busy = true; said = ""; redraw();
+  try { location.assign((await connect(found)).go); } catch (e) { busy = false; said = e.says || "That didn't work."; redraw(); $("#t3url", popEl)?.focus(); }
+}
+/* on the sample, with a helper: Settings opens once so you can connect, and again with the reason if a sign-in failed */
+export async function offerT3() {
+  if (!helper() || source.name === "t3") return;
+  const q = new URLSearchParams(location.search); said = q.get("connect") || "";
+  if (location.search) history.replaceState(null, "", "/");
+  try { found = (await whereT3()).url; } catch (e) {}
+  let seen = "1"; try { seen = localStorage.getItem("cc-offered"); localStorage.setItem("cc-offered", "1"); } catch (e) {}
+  if (said || q.has("settings") || !seen) showPop("settings", $("#setbtn")); else redraw();
+}
+
 export function wire() {
+  document.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-t3-on]")) connectT3();
+    if (e.target.closest("[data-t3-off]")) { await disconnect().catch(() => {}); location.reload(); }
+  });
+  document.addEventListener("keydown", (e) => { if (e.target.id === "t3url" && e.key === "Enter") { e.preventDefault(); connectT3(); } });
   darkMQ.addEventListener("change", applyTheme);
 }

@@ -19,7 +19,7 @@ design/   the agreed clickable prototype (final-v3), with its briefs, rubric and
 | Data | Owner | Where it lives |
 | --- | --- | --- |
 | Chats: messages, steps, status, questions | The engine (a T3 Code server) | In the engine. Copper Code reads and writes through the engine's interface for outside programs |
-| Organisation: Favourites, Pinned, Today, folders, nesting, order, Spaces, settle times | Copper Code | `~/.copper-code/state.json`, written by the helper |
+| Organisation: Favourites, Pinned, Today, folders, nesting, order, Spaces, settle times | Copper Code | `~/.copper-code/state.json`, written by the helper. The demo keeps it in the window |
 | Pages: address, title, icon, history | Copper Code | The same state file, plus the desktop window's live tabs |
 | Asks raised through Copper Code's own tool | Copper Code | In the helper's memory and the state file, until answered |
 
@@ -39,7 +39,9 @@ Everything the pretend agents do in the demo (reply, take steps, raise an ask, d
 - Serves `app/`.
 - `GET /api/events`: a server-sent event stream to the screen (chat changed, ask raised, ask resolved).
 - `/api/*`: what the screen needs: list chats, read a chat, start one, send, answer.
-- Engine adapter for T3 Code: the server's MCP endpoint for listing, reading, starting and sending, and the `t3` command for answering on the same machine. Added in stage 2.
+- Engine adapter for T3 Code (`server/engine.js`, over `server/mcp.js`): the server's MCP endpoint for listing, reading, starting, sending, answering and stopping, signed in through T3 Code's own approval page (OAuth). It looks at T3 every 2.5 seconds, or every second while a chat you opened is working, and only while a window is open.
+- Keeps `connection.json` (the sign-in), `state.json` (your layout) and `links.json` (which T3 chat a chat made here became) in `~/.copper-code` (`server/home.js`).
+- One window owns the layout at a time, the newest. An older one says so and stops saving.
 - Copper Code's own MCP server for agents: "ask the person" and browser tools. Added in stage 4.
 - Binds to `127.0.0.1` only, and answers only its own screen: another site's request, or another name pointed at this machine, gets a 403.
 - Sends a content security policy, so nothing but the app's own files ever runs.

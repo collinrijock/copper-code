@@ -43,5 +43,5 @@ export async function loadState() {
   }
   return { ask: d.ak?.open || null };
 }
-export function resetState() { saving = false; clearTimeout(saveSoon.t); try { keep().clear(); } catch (e) {} source.reset?.(); location.reload(); }
+export async function resetState() { saving = false; clearTimeout(saveSoon.t); try { await keep().clear(); } catch (e) {} source.reset?.(); location.reload(); }
 export const sentOnLoad = [];

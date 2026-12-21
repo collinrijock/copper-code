@@ -1,6 +1,6 @@
 # The source
 
-The screen never talks to an engine. It talks to a **source**: one object with the shape below. `index.js` picks it. Stage 1 has one, `demo.js`; stage 2 adds `t3`, which reaches a T3 Code server through the helper.
+The screen never talks to an engine. It talks to a **source**: one object with the shape below. `index.js` picks it: `demo.js`, or `t3.js` once you have connected a T3 Code server, which it reaches through the helper.
 
 The screen keeps its own copy of what the source tells it (the store), and changes that copy at once when you act: your message shows, an ask you answered leaves the count, a tab you took over is yours. The source hears of it through a call, and says what the agent does through events.
 
@@ -95,6 +95,16 @@ It remembers two things across a reload, in this window's `sessionStorage`: how 
 
 It is given one thing the interface does not have: `look(chat)`, what an agent can see of the chat it works in (is it open, where it runs, the page it hangs under). The prototype's agents stop when their chat is closed, and this is how the demo keeps that.
 
+## A real engine
+
+`t3.js` sets `lazy`, and the screen then works a little differently (`../sync.js`):
+
+- `load()` returns the catalog and `projects: [{ dir, name }]`. `now()` returns the chats and open asks as they are, which go into your saved layout before the first draw.
+- `readChat(id)` is called when a chat is opened, not at the start. After that the source sends the whole chat in a `chat` event when it changes, as `msgs`; the screen draws again only from the first message that differs.
+- `configure(chat)`: the model or effort was changed.
+- More events: `arrived` (a chat the layout has not seen), `unsent` `{ chat, text, says }` (a message that did not go, so its words return to the composer), `engine` `{ ok, says, signedOut }` (away, or back), `elsewhere` (another window took over).
+- A chat that runs in the engine is `fixed`: it stays in the project it started in, wherever its row is filed.
+
 ## Not here yet
 
-Stage 1 changes these in the store only: a chat's agent, model, effort, machine and project, and ticking a task. Stage 2 adds the calls the engine needs for them. It also reads chats once, when there is no saved session; with a real engine the screen should read them on every load.
+Ticking a task, and moving a chat to another machine, change the store only. Browser asks, take over and hand back do nothing with T3 Code until stage 4.

@@ -19,7 +19,7 @@ import { wire as wirePalette } from "./palette.js";
 import { wire as wireSidebarEvents } from "./sidebar-events.js";
 import { wire as wireMainEvents } from "./main-events.js";
 import { wire as wirePopovers } from "./popovers.js";
-import { wire as wireSettings } from "./settings.js";
+import { offerT3, wire as wireSettings } from "./settings.js";
 import { wire as wireHovercard } from "./hovercard.js";
 import { wire as wireMenu } from "./menu.js";
 import { wire as wireDrag } from "./drag.js";
@@ -31,6 +31,7 @@ import { wire as wireVoice } from "./voice.js";
 import { hbHeld, wire as wireDrive } from "./drive.js";
 import { wire as wireDock } from "./dock.js";
 import { loadState, resetState, startSaving, saveSoon, saveState, sentOnLoad } from "./persist.js";
+import { mergeEngine, wire as wireSync } from "./sync.js";
 import { source } from "./source/index.js";
 import { installHooks } from "./hooks.js";
 
@@ -59,6 +60,7 @@ wireVoice();
 wireDrive();
 wireDock();
 wireChatView();
+wireSync();
 
 source.on("chat", chatChanged);
 source.on("ask", askRaised);
@@ -70,7 +72,8 @@ async function boot() {
   setCatalog(start);
   let saved = null;
   try { saved = await loadState(); } catch (e) { if (source.keep) throw e; resetState(); return; }
-  if (!saved) seed(start, await Promise.all((await source.listChats()).map((c) => source.readChat(c.id))));
+  if (source.lazy) mergeEngine(source.now()); // a real engine: its chats now, in your layout
+  else if (!saved) seed(start, await Promise.all((await source.listChats()).map((c) => source.readChat(c.id))));
   startSaving();
   for (const ev of ["pagehide", "beforeunload"]) addEventListener(ev, () => hbHeld?.()); // the page is going away: a held hand-back note goes to its agent first, then the session is saved
   addEventListener("pagehide", saveState);
@@ -81,6 +84,7 @@ async function boot() {
   if (saved?.ask && askOK(asks[saved.ask])) cardOpen(saved.ask);
   if (sentOnLoad.length) { const m = sentOnLoad.filter((a) => items[a.chat]).map(sentMsg); if (m.length) { toast(m.length > 1 ? `${m.length} answers went to their agents before the reload` : m[0], null, { ms: 3500 }); announce(m.join(". ")); } }
   source.start();
+  offerT3();
 }
 /* the engine is away: say so, and try again until it is back */
 function bootFailed(e) {

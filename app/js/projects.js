@@ -8,8 +8,9 @@ export function folderAt(key) {
   if (inf.parent) { const r = rootOf(items[inf.parent]); return r.section === "pinned" && r.folder ? boundFolder(r.folder) : null; }
   return inf.folder ? boundFolder(inf.folder) : null;
 }
-function effProj(t) { const r = rootOf(t); if (r.section === "pinned" && r.folder) { const f = boundFolder(r.folder); if (f) return f.id; } return t.proj; }
-export function bindChat(t, fid) { const f = folders[fid]; if (!f) return; t.proj = fid; t.dir = f.repo; t.machine = f.machine; }
+/* an engine that runs a chat where it started: filing it elsewhere moves its row, not its work */
+function effProj(t) { if (t.fixed) return t.proj; const r = rootOf(t); if (r.section === "pinned" && r.folder) { const f = boundFolder(r.folder); if (f) return f.id; } return t.proj; }
+export function bindChat(t, fid) { const f = folders[fid]; if (!f || t.fixed) return; t.proj = fid; t.dir = f.repo; t.machine = f.machine; }
 export function syncProjects() {
   const ch = [];
   for (const t of Object.values(items)) {
@@ -21,7 +22,7 @@ export function syncProjects() {
 }
 export const projOf = (t) => folders[t.proj] || null;
 export const needsProject = (t) => !t.proj && !t.dir;
-export function projName(t) { const f = projOf(t); return f ? f.name : t.dir ? t.dir.split("/").pop() : "No project"; }
+export function projName(t) { const f = projOf(t); return t.fixed && t.project ? t.project : f ? f.name : t.dir ? t.dir.split("/").pop() : "No project"; }
 export function rebindText(ch) { const f = projOf(ch[0]); return ch.length === 1 ? `Now runs in ${f.name} on ${f.machine}` : `${ch.length} chats now run in ${f.name} on ${f.machine}`; }
 export function foldersInOrder(spId) { const out = []; const walk = (key, d) => nodesIn(key).forEach((n) => { if (n.t === "f") { out.push([n.o, d]); walk(`p:${spId}:${n.o.id}`, d + 1); } }); walk(`p:${spId}:`, 0); return out; }
 export function folderStats(f) {

@@ -50,7 +50,7 @@ function cardHTML(a) {
   let mid = "";
   if (br) mid = `<div class="ak-shot"><div class="ak-thumb" aria-hidden="true"><div class="mini" inert>${siteHTML(tab)}</div><div class="cap">${favInner(tab, 13)}<span>${esc(tab.title)}${LIVE(tab) ? "" : " · closed"}</span></div></div>
       <div class="ak-acts"><button type="button" class="ak-o pri" data-ask-takeover${drv ? "" : ` title="Click, or type 1 and press ⏎"`}>${drv ? "" : kbdn(1)}<span>${drv ? "Back to the tab" : "Take over this tab"}</span></button><button type="button" class="ak-o" data-ask-skip${drv ? "" : ` title="Click, or type 2 and press ⏎"`}>${drv ? "" : kbdn(2)}<span>Skip this step</span></button><span class="note">${drv ? `You're driving it. ⏎ below hands back with your note.` : `${esc(g.short)} is paused on this tab and keeps working on the rest.`}</span></div></div>`;
-  else if (a.options.length) mid = `<div class="ak-opts" role="group" aria-label="Suggested answers">${a.options.map((o, i) => `<button type="button" class="ak-o${i ? "" : " pri"}" data-ask-option data-i="${i}" title="Click, or type ${i + 1} and press ⏎">${kbdn(i + 1)}<span>${esc(o)}</span></button>`).join("")}</div>`;
+  else if (a.options.length) mid = `<div class="ak-opts" role="group" aria-label="Suggested answers">${a.options.map((o, i) => `<button type="button" class="ak-o${i ? "" : " pri"}" data-ask-option data-i="${i}" title="${a.notes?.[i] ? esc(a.notes[i]) + " · " : ""}Click, or type ${i + 1} and press ⏎">${kbdn(i + 1)}<span>${esc(o)}</span></button>`).join("")}</div>`;
   return `<section class="ak" data-ask data-askid="${a.id}" role="dialog" aria-label="${esc(askWord(a))}: ${esc(t.title)}" aria-describedby="ak-q" tabindex="-1">
     <div class="ak-hd">${use(g.icon, 14)}<b>${esc(t.title)}</b><span class="w">· ${sp ? esc((sp.emoji + " " + sp.name).trim()) + " · " : ""}${esc(projName(t))} on ${esc(t.machine)}</span><span class="ak-nav" id="ak-nav"></span></div>
     <div class="ak-q" id="ak-q"><small>${esc(askWord(a))}${okBadge(a)}</small>${fmt(a.text)}</div>${mid}
@@ -175,8 +175,8 @@ function cardSync() {
 export const MISS = "Didn't catch that. Try again or type.";
 const NOTSENT = "Not sent. ⏎ sends when you're ready.";
 const two = (long, short) => `<span class="h-l">${long}</span><span class="h-s">${short}</span>`;
-/* a lone 1, 2 or 3 in a reply points at an answer. Not while you drive the ask's tab: the reply is the note then, and a digit there is just text */
-export const pickOf = (a, v) => { if (!a || S.drive?.ask === a.id || !/^[1-3]$/.test(v)) return null; const i = +v - 1; return i < (a.kind === "browser" ? 2 : a.options.length) ? i : null; };
+/* a lone digit in a reply points at an answer. Not while you drive the ask's tab: the reply is the note then, and a digit there is just text */
+export const pickOf = (a, v) => { if (!a || S.drive?.ask === a.id || !/^[1-9]$/.test(v)) return null; const i = +v - 1; return i < (a.kind === "browser" ? 2 : a.options.length) ? i : null; };
 function noteHTML(n, tg) {
   if (n !== MISS) return `<span${/⏎/.test(n) ? ' class="h-go"' : ""}>${esc(n)}</span>`;
   return `<span>${two(MISS, "Didn't catch that.")}</span>${S.demoVoice ? "" : `<i aria-hidden="true">·</i><button type="button" data-demo-on="${tg}">Use demo voice</button>`}`;
