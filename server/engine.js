@@ -18,6 +18,8 @@ function stepLine(i, root) {
 const parse = (s) => { try { return JSON.parse(s); } catch (e) { return null; } };
 const said = (v) => (Array.isArray(v) ? v.join(", ") : String(v ?? ""));
 
+/* a chat started about a page tells the agent which one, in a last line the screen leaves out: the page is right there above it */
+const ABOUT = /\n\n\(About this page: \S+\)$/;
 /* a T3 timeline as the screen's messages. Each turn reads in three parts: what you said, one line that holds all the work, and the answer. What the agent said along the way is part of the work */
 export function toMessages(items, { more = false, root = "" } = {}) {
   const out = more ? [["meta", "Earlier messages are in T3 Code"]] : [];
@@ -26,7 +28,7 @@ export function toMessages(items, { more = false, root = "" } = {}) {
   const answer = () => { flush(); if (note) out.push(["agent", note]); note = ""; };
   for (const i of items) {
     const at = Date.parse(i.updatedAt) || last;
-    if (i.type === "user_message") { answer(); if (i.text && i.text.trim() !== echo) out.push(["you", i.text.trim()]); echo = null; }
+    if (i.type === "user_message") { answer(); const said = (i.text || "").trim().replace(ABOUT, ""); if (said && said !== echo) out.push(["you", said]); echo = null; }
     else if (i.type === "assistant_message") { if (i.text?.trim()) { if (note) { if (!steps.length) from = last || at; steps.splice(noteAt, 0, "Said " + one(note, 280)); } note = i.text.trim(); noteAt = steps.length; to = at; } }
     else if (i.type === "user_input_request") {
       const d = parse(i.text); answer();
@@ -42,6 +44,18 @@ export function toMessages(items, { more = false, root = "" } = {}) {
   }
   answer();
   return { msgs: out, tasks };
+}
+
+/* the pages an agent put in a browser tab, newest last. Pages it only fetched to read are not tabs */
+export function openedPages(items) {
+  const out = new Map();
+  for (const i of items) {
+    const x = i.text || "", u = i.type === "dynamic_tool" && /"toolName":"[^"]*(preview_open|preview_navigate|browser_navigate|browser_tabs|open_url)"/.test(x) ? /"url":"(https?:\/\/[^"\\\s]+)"/.exec(x)?.[1]
+      : i.type === "command_execution" ? /(?:^|[\s;&|])copper (?:open|go) (?:--focus )?["']?(https?:\/\/[^\s"']+)/.exec(x)?.[1] : null;
+    if (!u) continue;
+    const url = u.replace(/^https?:\/\//, "").replace(/\/$/, ""); out.delete(url); out.set(url, { url, plain: u.startsWith("http:") });
+  }
+  return [...out.values()].slice(-6);
 }
 
 export class Engine {
@@ -63,6 +77,7 @@ export class Engine {
       status: t.waitingForInput && !asking ? "waiting" : t.status === "failed" ? "failed" : BUSY.includes(t.status) ? "working" : "idle",
       active: Date.parse(t.updatedAt) || 0, created: Date.parse(t.createdAt) || 0, pinned: !!t.pinned, link: t.link || "",
       ...(t.relationshipToParent === "fork" && t.parentThreadId ? { parentChat: this.screenId(t.parentThreadId) } : {}),
+      pages: [...(t.pullRequests || []).map((p) => p.url), t.linkedPullRequest?.url].filter((u, i, l) => /^https:\/\//.test(u || "") && l.indexOf(u) === i).map((u) => ({ url: u.replace(/^https:\/\//, "") })),
       ...(t.branch !== undefined ? { branch: t.branch || "" } : {}),
     };
   }
@@ -112,7 +127,7 @@ export class Engine {
     const known = this.threads.get(tid), t = { ...known, ...thread, waitingForInput: known?.waitingForInput ?? thread.pendingRequestCount > 0 };
     const { msgs, tasks } = toMessages([...c.items.values()].sort((a, b) => a.position - b.position), { more: c.more, root: thread.worktreePath || this.projects.find((p) => p.id === t.projectId)?.workspaceRoot }), s = this.summary(t);
     if (s.status === "waiting") msgs.push(["agent", `**${t.providerInstanceId ? "This chat" : "It"} is waiting for a permission.** ${t.link ? `[Answer it in T3 Code](${t.link})` : "Answer it in T3 Code."}`]);
-    return { ...s, msgs, tasks };
+    return { ...s, pages: [...s.pages, ...openedPages([...c.items.values()].sort((a, b) => a.position - b.position))], msgs, tasks };
   }
   async read(id) {
     const tid = this.threadId(id), c = await this.pull(tid); this.reads.get(tid).sent = JSON.stringify(c);
@@ -177,11 +192,11 @@ export class Engine {
     const list = this.models[agent] || [], m = list.find((x) => x.label === model || x.id === model); if (!agent || !m) return {};
     return { modelSelection: { instanceId: agent, model: m.id, ...(effort && m.effort?.values.includes(effort) ? { options: [{ id: m.effort.id, value: effort }] } : {}) } };
   }
-  async send(id, { text, title, agent, model, effort, dir }) {
+  async send(id, { text, about, title, agent, model, effort, dir }) {
     const tid = this.links[id] || (/^n\d+$/.test(id) ? null : id); // "n12" is a chat the screen made, which T3 has not heard of yet
     if (tid) { await this.mcp.call("t3_thread_send", { threadId: tid, message: text }); this.soon(); return { id }; }
     const p = this.projects.find((x) => x.workspaceRoot === dir); if (dir && !p) throw new Says(`T3 Code has no project at ${dir}. Add it there first.`);
-    const r = await this.mcp.call("t3_thread_launch", { ...(p ? { projectId: p.id } : { scratch: true }), title: title.slice(0, 80), generateTitle: true, message: text, ...this.pick({ agent, model, effort }) });
+    const r = await this.mcp.call("t3_thread_launch", { ...(p ? { projectId: p.id } : { scratch: true }), title: title.slice(0, 80), generateTitle: true, message: text + (about ? `\n\n(About this page: ${about})` : ""), ...this.pick({ agent, model, effort }) });
     this.link(id, r.threadId); this.reads.set(r.threadId, { items: new Map(), more: false }); this.soon();
     return { id };
   }

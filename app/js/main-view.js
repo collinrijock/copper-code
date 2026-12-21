@@ -22,6 +22,7 @@ import { saveSoon } from "./persist.js";
 export const siteHTML = (p) => source.web.html(p);
 export function threadOfCur() { const it = items[S.cur]; if (!LIVE(it)) return null; return isChat(it) ? it : isChat(items[it.parent]) ? items[it.parent] : null; }
 export function sidePage(t) {
+  if (source.lazy) return null; // until the app window has real pages, a chat keeps the whole width; its tabs open from their rows
   const pages = kidsOf(t.id).filter(isPage);
   if (pages.length) return pages.includes(items[t.active]) ? items[t.active] : pages[0];
   const p = items[t.parent]; return isPage(p) && LIVE(p) && !p.blank ? p : null;

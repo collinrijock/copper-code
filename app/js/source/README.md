@@ -101,6 +101,7 @@ It is given one thing the interface does not have: `look(chat)`, what an agent c
 
 - `load()` returns the catalog and `projects: [{ dir, name }]`. `now()` returns the chats and open asks as they are, which go into your saved layout before the first draw.
 - `readChat(id)` is called when a chat is opened, not at the start. After that the source sends the whole chat in a `chat` event when it changes, as `msgs`; the screen draws again only from the first message that differs.
+- `pages: [{ url, title? }]` on a chat: its pull requests and the pages its agent opened. Each becomes a tab under the chat, once.
 - `configure(chat)`: the model or effort was changed.
 - More events: `arrived` (a chat the layout has not seen), `unsent` `{ chat, text, says }` (a message that did not go, so its words return to the composer), `engine` `{ ok, says, signedOut }` (away, or back), `elsewhere` (another window took over).
 - A chat that runs in the engine is `fixed`: it stays in the project it started in, wherever its row is filed.

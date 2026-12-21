@@ -1,7 +1,9 @@
 // Settings: appearance, when Today settles, and voice.
-import { $, esc, host } from "./util.js";
-import { popEl, popName, showPop } from "./popovers.js";
-import { connect, disconnect, whereT3 } from "./source/t3.js";
+import { $, esc, host, plural } from "./util.js";
+import { bringIn } from "./sync.js";
+import { toast } from "./toast.js";
+import { hidePop, popEl, popName, showPop } from "./popovers.js";
+import { connect, copperTabs, disconnect, whereT3 } from "./source/t3.js";
 import { source } from "./source/index.js";
 import { MAC } from "./platform.js";
 import { announce } from "./dom.js";
@@ -42,13 +44,15 @@ export function settingsHTML() {
 /* where the chats come from: the sample, or your T3 Code. Shown only when there is a helper that can connect */
 let found = null, said = "", busy = false;
 const helper = () => "helper" in document.documentElement.dataset;
+let copper = 0;
+const copperHTML = () => (copper && source.name === "t3" ? `<div class="grp" style="padding:10px 16px 14px"><div class="swrow"><div class="slab">Copper</div><button type="button" class="rs" data-copper>Bring in ${plural(copper, "tab")}</button></div><div class="sub2" style="margin:7px 0 0">Your Copper Spaces, favourites, saved tabs and Today, next to your chats. Copper itself doesn't change.</div></div>` : "");
 function engineHTML() {
   if (!helper()) return "";
   const t3 = source.name === "t3";
   return `<div class="grp" style="padding:10px 16px 14px"><div class="slab">T3 Code</div>${t3
     ? `<div class="swrow"><span class="sub2" style="margin:0">Connected to ${esc(host(source.url))}</span><button type="button" class="rs" data-t3-off>Disconnect</button></div>`
     : `<div class="t3row"><input id="t3url" type="text" inputmode="url" aria-label="T3 Code address" placeholder="http://127.0.0.1:3773" value="${esc(found ?? "")}" autocomplete="off" spellcheck="false"><button type="button" class="btn" data-t3-on${busy ? " disabled" : ""}>${busy ? "Connecting…" : "Connect"}</button></div>
-  <div class="sub2" role="status" style="margin:7px 0 0">${esc(said) || "These are sample chats. Connect to see your own: T3 Code asks you to approve it. Choose Full access, so replies and Stop work in every chat."}</div>`}</div>`;
+  <div class="sub2" role="status" style="margin:7px 0 0">${esc(said) || "These are sample chats. Connect to see your own: T3 Code asks you to approve it. Choose Full access, so replies and Stop work in every chat."}</div>`}</div>${copperHTML()}`;
 }
 const redraw = () => { if (popName === "settings") popEl.innerHTML = settingsHTML(); };
 async function connectT3() {
@@ -56,8 +60,15 @@ async function connectT3() {
   try { location.assign((await connect(found)).go); } catch (e) { busy = false; said = e.says || "That didn't work."; redraw(); $("#t3url", popEl)?.focus(); }
 }
 /* on the sample, with a helper: Settings opens once so you can connect, and again with the reason if a sign-in failed */
+async function takeCopper() { try { bringIn(await copperTabs(true)); } catch (e) { toast(e.says || "Couldn't read Copper's tabs.", null); } }
 export async function offerT3() {
-  if (!helper() || source.name === "t3") return;
+  if (!helper()) return;
+  if (source.name === "t3") {
+    try { copper = (await copperTabs()).count; } catch (e) {}
+    let told = ""; try { told = localStorage.getItem("cc-copper"); localStorage.setItem("cc-copper", "1"); } catch (e) {}
+    if (copper && !told) toast(`Copper has ${plural(copper, "tab")} on this Mac`, null, { ms: 20000, go: takeCopper, goLabel: "Bring them in" });
+    return;
+  }
   const q = new URLSearchParams(location.search); said = q.get("connect") || "";
   if (location.search) history.replaceState(null, "", "/");
   try { found = (await whereT3()).url; } catch (e) {}
@@ -68,6 +79,7 @@ export async function offerT3() {
 export function wire() {
   document.addEventListener("click", async (e) => {
     if (e.target.closest("[data-t3-on]")) connectT3();
+    if (e.target.closest("[data-copper]")) { hidePop(false); takeCopper(); }
     if (e.target.closest("[data-t3-off]")) { await disconnect().catch(() => {}); location.reload(); }
   });
   document.addEventListener("keydown", (e) => { if (e.target.id === "t3url" && e.key === "Enter") { e.preventDefault(); connectT3(); } });

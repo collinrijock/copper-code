@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Engine } from "./engine.js";
+import { readCopper } from "./copper.js";
 import { defaultHome, findT3, Home } from "./home.js";
 import { beginSignIn, finishSignIn, Says, serverUrl, signOut } from "./mcp.js";
 
@@ -84,6 +85,8 @@ class Api {
       catch (err) { res.writeHead(303, { ...SAFE, Location: "/?connect=" + encodeURIComponent(err.says || "The sign-in didn't work. Try again.") }); return res.end(); }
     }
     if (at === "POST /api/disconnect") { await body(req); if (this.conn) await signOut(this.conn); this.home.drop("connection.json"); e?.rest(); this.conn = this.engine = null; return json(res, 200, { ok: true }); }
+    if (at === "GET /api/copper") return json(res, 200, { count: readCopper()?.count || 0 });
+    if (at === "POST /api/copper") { await body(req); const c = readCopper(); if (!c) throw new Says("There are no Copper tabs on this machine."); return json(res, 200, c); }
     if (!e) return json(res, 409, { says: "Not connected to T3 Code." });
     if (at === "GET /api/events") return this.events(req, res, query.get("window") || "");
     if (at === "GET /api/start") return json(res, 200, await e.start());

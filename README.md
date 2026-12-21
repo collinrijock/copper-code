@@ -37,7 +37,11 @@ Then open `http://127.0.0.1:4317`. It starts with sample data and pretend agents
 2. In Copper Code, open Settings, check the address under **T3 Code**, and press **Connect**.
 3. T3 Code asks you to approve Copper Code. Choose **Full access**, so replies and Stop work in every chat.
 
-Today then reads in the order it matters: who needs you, who is working, then recent chats, bold when one finished since you last looked. Chats you settle in T3 Code move to the Library here.
+Your chats arrive in Today, and pinned ones in Pinned. A chat's pull requests, and the pages its agent opened, are tabs under it. A chat is bold when it needs you or finished since you last looked. Chats you settle in T3 Code move to the Library here.
+
+## Bring in your Copper tabs
+
+On a Mac with [Copper](https://github.com/copper-browser/Copper), Copper Code offers to bring in your Copper sidebar: Spaces, favourites, saved tabs with their folders, and Today. Your tabs and chats then share one sidebar, and either can be a favourite, sit in a folder, or hang under the other. It is a copy: Copper itself doesn't change. It is also in Settings.
 
 Your chats stay in T3 Code. Copper Code keeps only your layout and the sign-in, in `~/.copper-code`, readable only by you. A sign-in lasts 30 days. End it any time from Settings here, or in T3 Code under **Settings → Sharing & access**.
 

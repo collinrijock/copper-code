@@ -41,11 +41,11 @@ await Promise.all([
     { t3.say(a, "assistant_message", "Writing", { status: "running" }); ok("a reply shows as it is written", await until(async () => /Writing$/m.test(await convo()))); a.items.at(-1).text = "Writing the docs now."; a.updatedAt = new Date(Date.now() + 9e5).toISOString(); ok("and grows in place", await until(async () => { const c = await convo(); return /Writing the docs now\./.test(c) && c.split("Writing").length === 2; }), await convo()); }
     ok("your message is there once", (await convo()).split("and the docs").length === 2);
     await p.locator("[data-stop]").click(); ok("Stop stops it", await until(async () => a.status === "interrupted" && /Stopped/.test(await convo()) && !(await p.locator("[data-stop]").isVisible())));
-    const groups = () => p.locator("[data-section=today]").evaluate((e) => [...e.querySelectorAll(".tgrp, [data-row] .t")].map((x) => (x.matches(".tgrp") ? "# " : "") + x.textContent));
+    const today = () => p.locator("[data-section=today] [data-row] .t").allTextContents();
     const w = chat(t3, "Busy", { status: "running" }), q = chat(t3, "Asking"); t3.ask(q, [{ id: "x", header: "", question: "Which?", options: [] }]);
-    ok("Today reads: who needs you, who is working, then the rest", await until(async () => (await groups()).join("|") === "# Needs you|Asking|# Working|Busy|# Recent|Beta"), await groups());
-    w.status = "completed"; w.updatedAt = new Date(Date.now() + 9.5e5).toISOString(); ok("one that finishes leads Recent, bold until you open it", await until(async () => (await groups()).join("|") === "# Needs you|Asking|# Recent|Busy|Beta" && (await row("Busy").getAttribute("class")).includes("news")), await groups());
-    t3.threads.delete(w.threadId); t3.threads.delete(q.threadId); ok("ones settled in T3 leave for the Library", await until(async () => (await groups()).join("|") === "Beta"), await groups());
+    ok("a question from a brand-new chat is not missed", await until(() => row("Asking").locator(".st.waiting").count()));
+    w.status = "completed"; w.updatedAt = new Date(Date.now() + 9.5e5).toISOString(); ok("one that finishes is bold until you open it", await until(async () => (await row("Busy").getAttribute("class")).includes("news")));
+    t3.threads.delete(w.threadId); t3.threads.delete(q.threadId); ok("ones settled in T3 leave for the Library", await until(async () => (await today()).join("|") === "Beta"), await today());
     const n = chat(t3, "Made in T3"); ok("a chat started in T3 appears", await until(() => row("Made in T3").count())); n.status = "failed"; n.updatedAt = new Date(Date.now() + 1e6).toISOString(); ok("one that fails says so", await until(() => row("Made in T3").locator(".st.failed").count()));
     t3.refuse = { t3_thread_send: "This thread is read only." }; await p.locator("[data-composer]").fill("precious words"); await p.keyboard.press("Enter");
     ok("a message T3 refuses comes back to the composer, with the reason", await until(async () => (await p.locator("[data-composer]").inputValue()) === "precious words" && /read only/.test(await p.locator(".toast").innerText())), await store("Object.values(s.items).map(i=>i.status)"));
@@ -84,6 +84,29 @@ await Promise.all([
     t3.down = false; ok("it comes back by itself", await until(async () => (await store("s.items.pg?.parent")) === id, 9000)); t3.tokens.clear(); ok("a sign-in that ended offers to connect again", await until(() => p.locator("[data-signin]").isVisible(), 9000));
   }, (T) => chat(T, "Delta")),
 
+  step("pages", async ({ t3, p, row, store }) => {
+    const t = [...t3.threads.values()][0], under = () => p.locator(".kids [data-row] .t").allTextContents();
+    ok("a chat's pull request is a tab under it", await until(async () => (await under()).join() === "demo #12"), await under());
+    t3.say(t, "dynamic_tool", '{"toolName":"mcp__t3-code__preview_open","input":{"url":"http://localhost:5173/"},"output":[]}', { title: "Open" }); t3.say(t, "command_execution", "$ copper open https://docs.example/guide", { title: "Ran" }); t3.say(t, "dynamic_tool", '{"toolName":"WebFetch","input":{"url":"https://only.read/x"}}', { title: "Fetch" }); await row("Epsilon").click();
+    ok("pages it opened join it, ones it only read don't", await until(async () => (await under()).join() === "demo #12,localhost:5173,docs.example"), await under());
+    await p.evaluate(async () => { const { items } = await import("/js/store.js"); (await import("/js/close.js")).closeItem(Object.values(items).find((i) => i.url === "docs.example/guide").id); }); t3.say(t, "assistant_message", "again"); await wait(1200); ok("one you close stays closed", (await under()).join() === "demo #12,localhost:5173", await under());
+    await p.evaluate(async () => (await import("/js/create.js")).askAbout(Object.values((await import("/js/store.js")).items).find((i) => i.url?.includes("/pull/12")).id, "What changed?")); if (await p.locator("[data-chgo]").count()) await p.locator("[data-chgo]").click();
+    const about = await until(() => [...t3.threads.values()].find((x) => x.title === "What changed?")); ok("a chat about a page tells the agent which page", /^What changed\?\n\n\(About this page: https:\/\/github\.com\/me\/demo\/pull\/12\)$/.test(about?.items[0].text), about?.items[0].text); await wait(1500); ok("and shows only your words, once", (await p.locator("#convo .m-you").allInnerTexts()).join() === "What changed?", await p.locator("#convo .m-you").allInnerTexts());
+  }, (T) => { const t = chat(T, "Epsilon"); t.pullRequests = [{ url: "https://github.com/me/demo/pull/12" }]; }),
+
+  step("copper", async ({ p, ctx, app, store, row }) => {
+    const E = (url, title, o) => ({ url: "https://" + url, title, ...o }), at = Date.now() / 1000, dir = fs.mkdtempSync(path.join(os.tmpdir(), "copper-")); process.env.COPPER_HOME = dir;
+    fs.writeFileSync(path.join(dir, "groups.json"), JSON.stringify({ groups: [{ id: "g1", name: "Work", hue: 0.6 }, { id: "g2", name: "Work › Specs", hue: 0.6 }] }));
+    const session = JSON.stringify({ active: 0, space: "s1", spaces: [{ id: "s2", name: "🌿 Site", hue: 0.36 }, { id: "s1", name: "Home", icon: "🏠", hue: 0.6 }], pins: [E("mail.example/", "Mail", { pin: "m" })], tabs: [E("a.example/", "Plan", { space: "s1", saved: true, group: "g1" }), E("b.example/", "Spec", { space: "s1", saved: true, group: "g2" }), E("c.example/", "Loose", { space: "s1" }), E("d.example/", "Newest", { space: "s1", saved: false, seen: at + 60 }), E("e.example/", "Older", { space: "s1", saved: false, seen: at - 7200 }), E("f.example/", "Site home", { space: "s2" }), { url: "about:blank", title: "" }, E("mail.example/", "Mail", { pin: "m", space: "s1" })] }); fs.writeFileSync(path.join(dir, "session.json"), session);
+    await p.evaluate(() => localStorage.removeItem("cc-copper")); await p.reload(); await until(async () => /Copper has 7 tabs/.test(await p.locator(".toast").innerText())); ok("Copper's tabs are offered, not taken", (await p.locator('[data-kind="page"]').count()) === 0); await p.locator("#tgo").click();
+    const shape = () => store('({ sp: s.SPACES.map((x) => x.emoji + x.name + x.wash).join(), fav: Object.values(s.items).filter((i) => i.section === "fav").map((i) => i.title).join(), pin: Object.values(s.items).filter((i) => i.section === "pinned").map((i) => i.title + ":" + (s.folders[i.folder]?.name || "-")).join(), up: Object.values(s.folders).map((f) => f.name + "<" + (s.folders[f.parent]?.name || "-")).join() })');
+    await until(async () => (await shape()).fav); const g = await shape();
+    ok("Spaces, favourites and nested folders come over, your Space first", g.sp === "🏠Homehb,🌿Sitest" || g.sp === "🏠Homesk,🌿Sitest", g); ok("saved tabs keep their folders", g.fav === "Mail" && g.pin === "Plan:Work,Spec:Specs,Loose:-,Site home:-" && g.up === "Work<-,Specs<Work", g);
+    ok("tabs and chats share Today, last used first", (await p.locator("[data-section=today] [data-row] .t").allTextContents()).join() === "Newest,Zeta,Older", await p.locator("[data-section=today] [data-row] .t").allTextContents());
+    await p.locator("#setbtn").click(); await p.locator("[data-copper]").click(); ok("doing it twice adds nothing", await until(async () => /already here/.test(await p.locator(".toast").innerText())) && JSON.stringify(await shape()) === JSON.stringify(g)); ok("Copper's own file is untouched", fs.readFileSync(path.join(dir, "session.json"), "utf8") === session);
+    delete process.env.COPPER_HOME; fs.rmSync(dir, { recursive: true, force: true });
+  }, (T) => chat(T, "Zeta")),
+
   (async () => { // the sign-in itself, refused
     const t3 = await fakeT3(), home = fs.mkdtempSync(path.join(os.tmpdir(), "copper-code-t3-")), app = await start({ port: 0, home }), p = await (await browser.newContext()).newPage(), says = () => p.locator("[data-popover=settings]").innerText(), go = async (u) => { await p.locator("#t3url").fill(u); await p.locator("[data-t3-on]").click(); };
     try {
@@ -96,4 +119,4 @@ await Promise.all([
   })(),
 ]);
 await browser.close();
-finish("t3", res.filter(Boolean).length, res.length, 46);
+finish("t3", res.filter(Boolean).length, res.length, 57);

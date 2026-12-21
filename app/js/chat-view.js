@@ -19,7 +19,7 @@ import { CD, cdAway, D, dictStop, pttKey } from "./voice.js";
 import { placeDock } from "./dock.js";
 import { saveSoon } from "./persist.js";
 import { now } from "./clock.js";
-import { openChat, toTop } from "./sync.js";
+import { openChat, pagesUnder } from "./sync.js";
 import { source } from "./source/index.js";
 
 /* "Waits for ⏎" only says something when dictated replies can send themselves; by default every reply waits for ⏎ */
@@ -116,10 +116,9 @@ export function chatChanged({ chat, add = [], msgs, ...facts }) {
   if (msgs) syncMsgs(t, msgs);
   t.msgs.push(...add);
   if (facts.status) facts.status = pendingOf(t.id).length ? "waiting" : facts.status;
-  const ended = t.status !== "idle" && facts.status === "idle";
   Object.assign(t, facts);
   if (t.fixed && threadOfCur() === t) t.seen = now();
-  if (ended) toTop(t);
+  if (facts.pages && pagesUnder(t, facts.pages)) renderCol();
   if (!LIVE(t)) { saveSoon(); return; }
   if (facts.status && !facts.lastActive) touch(t);
   add.forEach((m) => appendMsg(t, m));

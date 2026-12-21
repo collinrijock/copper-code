@@ -17,13 +17,13 @@ function clearToast(used = false) {
 }
 export function dropToast() { const was = clearToast(); if (was) announce(was); }
 export function runUndo() { const u = S.undo; if (!u) return false; clearToast(true); u(); return true; }
-export function toast(text, undo, { label = "Undo", go = null, ms = 6000, ask = null, gone = null, pane = false } = {}) {
+export function toast(text, undo, { label = "Undo", go = null, goLabel = "Go there", ms = 6000, ask = null, gone = null, pane = false } = {}) {
   const was = clearToast();
   undo?.seal?.();
   S.undo = undo || null; S.undoAsk = (undo && ask) || null; toastGone = gone; toastTabbed = false; toastRet = null; zTyped = new Set();
   const d = document.createElement("div");
   d.className = "toast"; d.setAttribute("role", "status"); if (pane) d.dataset.pane = "1";
-  d.innerHTML = `<span class="tt">${esc(text)}</span>${was ? `<span class="tf">${esc(was)}</span>` : ""}${go ? `<button id="tgo">Go there</button>` : ""}${undo ? `<button id="undo" aria-keyshortcuts="${AKS}+Z" title="Undo · ${kb("Z")}${ask ? ", or Tab to reach it" : ""}">${esc(label)}${ask ? ` <kbd aria-hidden="true">${kb("Z")}</kbd>` : ""}</button>` : ""}`;
+  d.innerHTML = `<span class="tt">${esc(text)}</span>${was ? `<span class="tf">${esc(was)}</span>` : ""}${go ? `<button id="tgo">${esc(goLabel)}</button>` : ""}${undo ? `<button id="undo" aria-keyshortcuts="${AKS}+Z" title="Undo · ${kb("Z")}${ask ? ", or Tab to reach it" : ""}">${esc(label)}${ask ? ` <kbd aria-hidden="true">${kb("Z")}</kbd>` : ""}</button>` : ""}`;
   document.body.appendChild(d); placeToast(); toastKey();
   if (undo) $("#undo").onclick = runUndo;
   if (go) $("#tgo").onclick = () => { d.remove(); clearTimeout(toastTimer); cancel(toastClk); go(); };
