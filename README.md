@@ -45,7 +45,7 @@ On a Mac with [Copper](https://github.com/copper-browser/Copper), Copper Code of
 
 Your chats stay in T3 Code. Copper Code keeps only your layout and the sign-in, in `~/.copper-code`, readable only by you. A sign-in lasts 30 days. End it any time from Settings here, or in T3 Code under **Settings → Sharing & access**.
 
-T3 Code on another machine needs an `https` address. What doesn't work yet: approving a permission request (the chat links you to T3 Code for that), and messages older than the last hundred or so steps.
+T3 Code on another machine needs an `https` address. Set `COPPER_CODE_T3` to have it filled in for you. What doesn't work yet: approving a permission request (the chat links you to T3 Code for that), and messages older than the last hundred or so steps.
 
 ## How it's built
 

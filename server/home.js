@@ -23,6 +23,7 @@ export class Home {
 
 /* a T3 Code server running on this machine says where it is in its data folder */
 export function findT3() {
+  if (process.env.COPPER_CODE_T3) return process.env.COPPER_CODE_T3; // the one you want offered, such as a T3 Code on another machine
   const home = os.homedir(), dirs = [process.env.T3CODE_HOME].filter(Boolean);
   try { dirs.push(...fs.readdirSync(home).filter((n) => /^\.t3(code)?(-[\w-]+)?$/.test(n)).sort().map((n) => path.join(home, n))); } catch (e) {}
   for (const d of dirs) {
