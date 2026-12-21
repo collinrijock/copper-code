@@ -52,7 +52,7 @@ function engineHTML() {
   return `<div class="grp" style="padding:10px 16px 14px"><div class="slab">T3 Code</div>${t3
     ? `<div class="swrow"><span class="sub2" style="margin:0">Connected to ${esc(host(source.url))}</span><button type="button" class="rs" data-t3-off>Disconnect</button></div>`
     : `<div class="t3row"><input id="t3url" type="text" inputmode="url" aria-label="T3 Code address" placeholder="http://127.0.0.1:3773" value="${esc(found ?? "")}" autocomplete="off" spellcheck="false"><button type="button" class="btn" data-t3-on${busy ? " disabled" : ""}>${busy ? "Connecting…" : "Connect"}</button></div>
-  <div class="sub2" role="status" style="margin:7px 0 0">${esc(said) || "These are sample chats. Connect to see your own: T3 Code asks you to approve it. Choose Full access, so replies and Stop work in every chat."}</div>`}</div>${copperHTML()}`;
+  <div class="sub2" role="status" style="margin:7px 0 0">${esc(said) || "These are sample chats. To see your own, press Connect, then approve it in T3 Code. If it asks for a sign-in code, get one in T3 Code: ⌘K, “Use T3 Code in another app”. Choose Full access, so replies and Stop work."}</div>`}</div>${copperHTML()}`;
 }
 const redraw = () => { if (popName === "settings") popEl.innerHTML = settingsHTML(); };
 async function connectT3() {

@@ -35,7 +35,7 @@ Then open `http://127.0.0.1:4317`. It starts with sample data and pretend agents
 
 1. Start T3 Code (0.1.16 or later).
 2. In Copper Code, open Settings, check the address under **T3 Code**, and press **Connect**.
-3. T3 Code asks you to approve Copper Code. Choose **Full access**, so replies and Stop work in every chat.
+3. T3 Code asks you to approve Copper Code. If it wants a sign-in code, get one in T3 Code from **⌘K → Use T3 Code in another app (MCP)**. Choose **Full access**, so replies and Stop work in every chat.
 
 Your chats arrive in Today, and pinned ones in Pinned. A chat's pull requests, and the pages its agent opened, are tabs under it. A chat is bold when it needs you or finished since you last looked. Chats you settle in T3 Code move to the Library here.
 
